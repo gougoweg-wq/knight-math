@@ -4,783 +4,289 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ход конём</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Nunito:wght@600;800;900&display=swap">
+<meta name="description" content="Шахматный конь и примеры: прыгай буквой Г на клетку с верным ответом и поставь мат.">
 <script>/* RTS-платформа: оболочку грузим только внутри /games/ (на GitHub Pages её нет) */if(location.pathname.indexOf('/games/')===0)document.write('<link rel="stylesheet" href="/games/rts-student-shell.css">')</script>
+<link rel="preload" href="fonts/podkova-cyrillic-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/caveat-cyrillic-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* Ночной шахматный клуб. Компактная вёрстка: игра целиком в кадр 1024×768 / 1280×800 (iframe ~70dvh). */
+/* Арт-дирекция: клубный турнир. Зелёное сукно стола, деревянная доска ручной работы (текстура рисуется кодом),
+   бланк записи партии: печать зелёно-серой краской, записи чернилами от руки, исправления и штампы красным. */
+@font-face{font-family:"Podkova";font-weight:700;font-display:swap;src:url(fonts/podkova-cyrillic-700-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Podkova";font-weight:700;font-display:swap;src:url(fonts/podkova-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Podkova";font-weight:800;font-display:swap;src:url(fonts/podkova-cyrillic-800-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Podkova";font-weight:800;font-display:swap;src:url(fonts/podkova-latin-800-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Fira Sans Condensed";font-weight:500;font-display:swap;src:url(fonts/fira-sans-condensed-cyrillic-500-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Fira Sans Condensed";font-weight:500;font-display:swap;src:url(fonts/fira-sans-condensed-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Fira Sans Condensed";font-weight:700;font-display:swap;src:url(fonts/fira-sans-condensed-cyrillic-700-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Fira Sans Condensed";font-weight:700;font-display:swap;src:url(fonts/fira-sans-condensed-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Caveat";font-weight:600;font-display:swap;src:url(fonts/caveat-cyrillic-600-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Caveat";font-weight:600;font-display:swap;src:url(fonts/caveat-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
-  --night:#0b1426; --night2:#16264a; --panel:rgba(22,38,74,.86); --line:rgba(140,175,235,.22);
-  --fg:#f2f6ff; --muted:#a7b8d8; --gold:#ffcf4d; --gold2:#e09a1a; --ok:#5be39a; --bad:#ff6b6b;
-  --sqL:#f1dcb4; --sqD:#b98656; --frame1:#5a3418; --frame2:#2e1a0b;
-  --f-display:"Russo One","Nunito",system-ui,sans-serif; --f-body:"Nunito",system-ui,-apple-system,sans-serif;
-  color-scheme:dark;
+  --felt:#1e3a2f; --felt-d:#122319; --paper:#eceee3; --print:#2d5b55; --print-soft:#6f8f88; --ink:#1c2541; --red:#b3261e;
+  --cream:#eceee3; --bone:#f2ead6; --bone-d:#d8cba8;
+  --f-disp:"Podkova",Georgia,serif; --f-ui:"Fira Sans Condensed","Arial Narrow",Arial,sans-serif; --f-hand:"Caveat","Comic Sans MS",cursive;
+  --sq:60px; --felt-tex:none; --paper-tex:none;
+  --kn-a:#f4e2b8; --kn-b:#c8955a; --kn-line:#4a2c14; --kn-mark:#8a5a2b;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden}
-body.paused .coin,body.paused .knight svg{animation-play-state:paused}
-body{background:var(--night);color:var(--fg);font:15px/1.35 var(--f-body);padding:0;display:flex;flex-direction:column}
-#sky,#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-#sky{z-index:0}#fx{z-index:30}
-.wrap{position:relative;z-index:1;flex:1 1 auto;min-height:0;max-width:1100px;width:100%;margin:0 auto;padding:8px 14px 10px;display:flex;flex-direction:column;gap:8px}
-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:0 0 auto}
-.logo{display:flex;align-items:center;gap:8px;font:400 22px/1 var(--f-display);letter-spacing:.03em;text-shadow:0 2px 0 #000}
-.logo svg{width:28px;height:28px;filter:drop-shadow(0 2px 0 #000)}
-.hud{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.pill,.score{display:flex;align-items:center;gap:6px;font:800 13px var(--f-body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px;backdrop-filter:blur(6px);font-variant-numeric:tabular-nums}
-.score{font:400 18px var(--f-display);color:var(--gold);border-radius:12px;padding:4px 10px 4px 6px}
-.score .star{width:20px;height:20px}
-.score.bump{animation:bump .4s}
-@keyframes bump{40%{transform:scale(1.18)}}
-.levels{display:flex;flex-wrap:nowrap;gap:4px;flex:0 0 auto;overflow:hidden}
-.lv{font:800 11px var(--f-body);color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:0 8px;min-height:26px;cursor:pointer;display:flex;align-items:center;gap:4px;white-space:nowrap}
-.lv b{font:400 11px var(--f-display);color:var(--fg);opacity:.7}
-.lv[aria-current="true"]{background:linear-gradient(#ffd866,#f0a821);color:#2a1a05;border-color:#ffe08a;box-shadow:0 2px 0 #9b5f08}
-.lv[aria-current="true"] b{color:#2a1a05;opacity:1}
-.lv .stars{color:var(--gold);letter-spacing:-1px;font-size:10px}
-.game{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,min(44vw,460px));gap:14px;align-items:center}
-.card{max-height:100%;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;overflow:auto;backdrop-filter:blur(8px);box-shadow:0 16px 40px rgba(0,0,0,.35)}
-.rules-line{margin:0;color:var(--muted);font-size:13px;font-weight:700}
-.prog{display:flex;gap:5px}
-.prog i{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.12)}
-.prog i.on{background:linear-gradient(90deg,#ffd866,#f0a821)}
-.prog i.cur{background:rgba(255,207,77,.45);animation:pulse 1.2s infinite}
-@keyframes pulse{50%{opacity:.5}}
-.tag{font:900 11px var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
-.q{font:400 clamp(28px,4vw,48px)/1.15 var(--f-display);margin:0;text-shadow:0 3px 0 rgba(0,0,0,.4)}
-.q .qm{color:var(--gold)}
-.q.text{font:800 clamp(18px,2.4vw,26px)/1.35 var(--f-body);text-shadow:none}
-.hint{background:linear-gradient(135deg,#27427a,#1f3462);border:1px solid #3f64ad;border-radius:12px;padding:8px 10px;font-weight:700;font-size:14px;display:flex;gap:8px;align-items:flex-start}
-.hint::before{content:"💡";font-size:16px}
-.msg{min-height:24px;font:900 16px var(--f-body)}
-.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-.btn{font:900 14px var(--f-body);background:rgba(255,255,255,.06);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:0 14px;min-height:36px;cursor:pointer;transition:transform .1s}
-.btn:active{transform:translateY(2px)}
-.btn.main{background:linear-gradient(#ffd866,#f0a821);color:#2a1a05;border-color:#ffe08a;box-shadow:0 4px 0 #9b5f08}
-.btn.main:active{box-shadow:0 2px 0 #9b5f08;transform:translateY(2px)}
-.btn:disabled{opacity:.45;cursor:default}
-:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-.stage{perspective:1000px;display:grid;place-items:center;min-height:0;padding:4px}
-.boardBox{position:relative;width:min(100%,50vh,430px);aspect-ratio:1;transform:rotateX(8deg);transform-style:preserve-3d;transition:transform .5s}
-.frame{position:absolute;inset:-12px;border-radius:16px;background:linear-gradient(145deg,#7a4a24,var(--frame1) 40%,var(--frame2));box-shadow:0 20px 40px rgba(0,0,0,.55),inset 0 2px 0 rgba(255,255,255,.18),inset 0 -5px 0 rgba(0,0,0,.35)}
-.board{position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr);border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35)}
-.sq{position:relative;border:0;padding:0;display:grid;place-items:center;min-width:0;min-height:0;cursor:default;background:var(--sqL)}
-.sq.d{background:var(--sqD)}
-.sq.l{background-image:linear-gradient(135deg,rgba(255,255,255,.18),transparent 60%)}
-.sq.d{background-image:linear-gradient(135deg,rgba(255,255,255,.08),rgba(0,0,0,.08))}
+body{background:var(--felt);background-image:radial-gradient(120% 90% at 40% 45%,transparent 55%,rgba(0,0,0,.38)),var(--felt-tex);color:var(--cream);font:500 16px/1.3 var(--f-ui);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #e8b04a;outline-offset:2px}
+.sheet :focus-visible,.note-card :focus-visible{outline-color:var(--ink)}
+#app{height:100%;display:flex;flex-direction:column;padding:10px 22px 16px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto;min-height:40px}
+.mark{display:flex;align-items:center;gap:10px;margin:0;white-space:nowrap;font:800 26px/1 var(--f-disp);letter-spacing:.01em;color:var(--cream)}
+.mark svg{width:26px;height:34px}
+.tools{display:flex;gap:8px}
+.tag{background:transparent;border:1.5px solid rgba(236,238,227,.5);color:var(--cream);font:700 14px var(--f-ui);letter-spacing:.04em;text-transform:uppercase;padding:0 12px;min-height:34px;border-radius:3px;cursor:pointer}
+.tag:hover{background:rgba(236,238,227,.1)}
+.tag:active{transform:translateY(1px)}
+.stage{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(330px,34vw,600px);gap:clamp(16px,3vw,40px);align-items:center;margin-top:8px}
+.boardWrap{position:relative;height:100%;min-height:0;display:grid;place-items:center}
+.boardBox{position:relative;width:520px;height:520px;filter:drop-shadow(0 14px 18px rgba(0,0,0,.45))}
+#wood{position:absolute;inset:0;width:100%;height:100%}
+.inner{position:absolute;inset:6.5%}
+.grid,.pieces,.route{position:absolute;inset:0;width:100%;height:100%}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr)}
+.sq{position:relative;border:0;padding:0;margin:0;background:transparent;cursor:default;display:grid;place-items:center;min-width:0;min-height:0}
 .sq.opt{cursor:pointer}
-.coin{position:relative;width:82%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:400 clamp(13px,2.3vh,22px)/1 var(--f-display);color:#3a2303;padding:2px;
-  background:radial-gradient(circle at 35% 30%,#fff3b8,#ffd25a 35%,#e39b17 75%,#a86408);box-shadow:0 3px 0 #7a4705,0 6px 10px rgba(0,0,0,.35),inset 0 -2px 0 rgba(0,0,0,.18);
-  animation:pop .35s backwards,float 2.4s ease-in-out infinite;transition:transform .15s}
-.coin::after{content:"";position:absolute;inset:9%;border-radius:50%;border:1.5px dashed rgba(122,71,5,.35)}
-.sq.opt:hover .coin{transform:translateY(-3px) scale(1.06)}
-@keyframes pop{from{transform:scale(0)}}
-@keyframes float{50%{translate:0 -2px}}
-.sq.wrong .coin{background:radial-gradient(circle at 35% 30%,#ffd0d0,#ff7a7a 40%,#c43a3a 80%);box-shadow:0 3px 0 #6e1c1c;color:#4a0b0b;animation:shake .4s}
-@keyframes shake{25%{transform:translateX(-6px) rotate(-6deg)}75%{transform:translateX(6px) rotate(6deg)}}
-.sq .trail{position:absolute;width:30%;aspect-ratio:1;opacity:.9;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25))}
-.knight{position:absolute;left:0;top:0;width:calc(100% / 6);height:calc(100% / 6);display:grid;place-items:center;pointer-events:none;z-index:5}
-.knight svg{width:88%;height:88%;filter:drop-shadow(0 5px 0 rgba(0,0,0,.35)) drop-shadow(0 10px 8px rgba(0,0,0,.35));transform-origin:50% 90%}
-.knight.idle svg{animation:breathe 2.6s ease-in-out infinite}
-@keyframes breathe{50%{transform:scaleY(1.04)}}
-.overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(5,10,22,.72);backdrop-filter:blur(6px)}
-.modal{width:min(420px,100%);background:linear-gradient(160deg,#1d3366,#121f40);border:1px solid #3a5ea8;border-radius:22px;padding:22px 20px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:rise .45s cubic-bezier(.2,1.4,.4,1)}
-@keyframes rise{from{transform:translateY(30px) scale(.9);opacity:0}}
-.modal h2{font:400 28px/1.1 var(--f-display);margin:0}
-.modal p{margin:0;color:var(--muted);font-size:15px}
-.modal .hero{width:96px;height:96px;filter:drop-shadow(0 8px 0 rgba(0,0,0,.35));animation:hop 1.6s ease-in-out infinite}
-@keyframes hop{50%{transform:translateY(-10px) rotate(-4deg)}}
-.bigstars{display:flex;gap:6px}
-.bigstars svg{width:48px;height:48px}
-.bigstars svg.off{opacity:.18;filter:grayscale(1)}
-.bigstars svg.on{animation:starIn .5s backwards}
-.bigstars svg.on:nth-child(2){animation-delay:.18s}.bigstars svg.on:nth-child(3){animation-delay:.36s}
-@keyframes starIn{from{transform:scale(0) rotate(-90deg)}}
-details{display:none}
-@media (min-height: 900px){details.rts-teacher-only{display:block;position:relative;z-index:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;flex:0 0 auto}}
-summary{cursor:pointer;font-weight:900;color:var(--muted);font-size:13px}
-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
-th,td{text-align:left;padding:5px 4px;border-top:1px solid var(--line)}
-th{color:var(--muted);font-size:12px;border-top:0}
-.st-ok{color:var(--ok)}.st-mid{color:var(--gold)}.st-bad{color:var(--bad)}
-@media (max-width:700px){.game{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.boardBox{width:min(220px,36vh)}}
-/* MG: меню, пауза, серия */
-.mg-h{font:900 12px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);align-self:flex-start;margin-top:2px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;align-self:stretch;justify-content:flex-start}
-.chip{font:900 16px var(--f-body);background:rgba(255,255,255,.07);color:var(--fg);border:2px solid var(--line);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer;transition:transform .1s}
-.chip:hover{transform:translateY(-2px)}
-.chip[aria-pressed="true"]{background:linear-gradient(#ffd866,#f0a821);color:#2a1a05;border-color:#ffe08a}
-.modal{width:min(560px,100%)}
-.modal .btn.main.huge{font:400 22px var(--f-display);min-height:58px;padding:0 36px}
-.streak{font:400 16px var(--f-display);color:var(--muted);opacity:.45;transition:opacity .2s}
-.streak.on{color:#ff9f43;opacity:1}
-.streak.pop{animation:bump .4s}
-.float{position:fixed;z-index:31;pointer-events:none;font:400 26px var(--f-display);color:var(--gold);text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.5);animation:floatUp 1s ease-out forwards}
-@keyframes floatUp{to{transform:translateY(-70px);opacity:0}}
+.sq.opt:hover .tok{transform:translateY(-3px)}
+.tok{position:relative;width:70%;height:70%;border-radius:50%;display:grid;place-items:center;color:var(--ink);font:800 calc(var(--sq)*.3)/1 var(--f-disp);
+  background:radial-gradient(circle at 38% 32%,#fffaf0,var(--bone) 45%,var(--bone-d) 100%);
+  box-shadow:0 calc(var(--sq)*.05) 0 #a8946a,0 calc(var(--sq)*.09) calc(var(--sq)*.08) rgba(0,0,0,.35),inset 0 0 0 calc(var(--sq)*.035) rgba(168,148,106,.55);transition:transform .14s cubic-bezier(.34,1.56,.64,1);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.tok.l4{font-size:calc(var(--sq)*.24)}.tok.l6{font-size:calc(var(--sq)*.19)}
+.tok.hit{transform:scale(1.16)}
+.tok.bad{color:var(--red)}
+.tok.bad::after{content:"";position:absolute;inset:12%;background:linear-gradient(45deg,transparent 46%,var(--red) 46%,var(--red) 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,var(--red) 46%,var(--red) 54%,transparent 54%);opacity:.85}
+.sq.haspiece .tok{width:46%;height:46%;transform:translate(52%,48%);font-size:calc(var(--sq)*.23);z-index:1}
+.sq.haspiece .tok.l4{font-size:calc(var(--sq)*.19)}.sq.haspiece .tok.l6{font-size:calc(var(--sq)*.15)}
+.sq.haspiece.opt:hover .tok{transform:translate(52%,42%)}
+.frac{display:inline-grid;vertical-align:middle;text-align:center;line-height:.95;margin:0 .06em}
+.frac>span:first-child{border-bottom:.07em solid currentColor;padding:0 .08em}
+.tok .frac{font-size:.82em}
+.pc{position:absolute;left:0;top:0;width:calc(100%/6);height:calc(100%/6);display:grid;place-items:center;pointer-events:none}
+.pc svg{width:78%;height:92%;filter:drop-shadow(0 4px 2px rgba(0,0,0,.4));transform-origin:50% 92%}
+.pc.withtok svg{transform:translate(-24%,-16%) scale(.68);transition:transform .2s}
+.lowq .pc svg,.lowq .boardBox,.lowq .knight svg{filter:none}
+.knight{position:absolute;left:0;top:0;width:calc(100%/6);height:calc(100%/6);display:grid;place-items:center;pointer-events:none;z-index:4}
+.knight svg{width:80%;height:96%;filter:drop-shadow(0 5px 3px rgba(0,0,0,.45));transform-origin:50% 92%}
+.route path{fill:none;stroke:#2f2f2f;stroke-opacity:.5;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:12 9}
+.route circle{fill:#2f2f2f;fill-opacity:.45}
+.stamp{position:absolute;left:50%;top:50%;z-index:6;transform:translate(-50%,-50%) rotate(-9deg);font:800 calc(var(--sq)*1.35)/1 var(--f-disp);color:var(--red);border:calc(var(--sq)*.09) solid var(--red);padding:.06em .3em .1em;border-radius:6px;letter-spacing:.06em;opacity:.88;mix-blend-mode:multiply;pointer-events:none;background:rgba(236,238,227,.18)}
+
+/* Бланк */
+.sheet{position:relative;height:100%;max-height:100%;min-height:0;display:flex;flex-direction:column;gap:10px;color:var(--ink);background:var(--paper);background-image:var(--paper-tex);padding:18px 20px 16px;transform:rotate(.7deg);box-shadow:0 1px 0 rgba(0,0,0,.08),0 18px 28px rgba(0,0,0,.42),0 2px 4px rgba(0,0,0,.25);overflow:hidden}
+.sheet::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--print);opacity:.9}
+.lbl{font:700 12px/1.1 var(--f-ui);color:var(--print);letter-spacing:.06em;text-transform:uppercase}
+.hw{font:600 24px/1 var(--f-hand);color:var(--ink)}
+.sh-title{font:800 24px/1.05 var(--f-disp);color:var(--print);margin:0}
+.sh-meta{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;border-bottom:1.5px solid var(--print);padding-bottom:8px}
+.sh-meta .hw{margin-left:4px}
+.tours{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:0;padding:0;list-style:none;border:1.5px solid var(--print)}
+.tours li+li{border-left:1.5px solid var(--print)}
+.tour{width:100%;background:transparent;border:0;padding:5px 2px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:var(--print);font:700 12px var(--f-ui);letter-spacing:.04em;text-transform:uppercase;position:relative}
+.tour:disabled{cursor:default;color:var(--print-soft)}
+.tour .st{display:flex;gap:1px;height:15px}
+.tour .st svg{width:14px;height:14px}
+.tour[aria-current="true"]{color:var(--ink);background:rgba(45,91,85,.1)}
+.tour[aria-current="true"]::after{content:"";position:absolute;left:16%;right:16%;bottom:2px;border-bottom:2.5px solid var(--ink);border-radius:2px;transform:rotate(-2deg);opacity:.8}
+.star-on{fill:var(--red)}.star-off{fill:none;stroke:var(--print-soft);stroke-width:1.6}
+.task{display:flex;flex-direction:column;gap:6px;padding:4px 0 2px}
+.prob{font:800 clamp(30px,3.4vw,46px)/1.12 var(--f-disp);color:var(--ink);margin:0;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.prob.text{font:700 clamp(19px,1.7vw,24px)/1.25 var(--f-ui)}
+.prob .q{color:var(--red)}
+.ask{font:800 clamp(24px,2.4vw,32px)/1 var(--f-disp);color:var(--ink)}
+.note{font:600 22px/1.1 var(--f-hand);color:var(--print)}
+.note.red{color:var(--red)}
+.fields{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:4px 10px;border-top:1.5px solid var(--print);border-bottom:1.5px solid var(--print);padding:6px 0}
+.fields div{display:flex;flex-direction:column;gap:2px}
+.fields .hw{font-size:26px;font-variant-numeric:tabular-nums}
+.fields .bump{animation:bump .35s cubic-bezier(.34,1.56,.64,1)}
+@keyframes bump{40%{transform:scale(1.3)}}
+.moves{list-style:none;margin:0;padding:0;flex:1 1 auto;min-height:40px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;
+  background-image:linear-gradient(transparent calc(100% - 1px),rgba(45,91,85,.35) calc(100% - 1px));background-size:100% 30px;background-position:0 0}
+.moves li{display:grid;grid-template-columns:26px 92px 1fr;align-items:baseline;height:30px;font:600 23px/30px var(--f-hand);color:var(--ink);white-space:nowrap;overflow:hidden}
+.moves li .n{font:700 13px var(--f-ui);color:var(--print)}
+.moves li .ex{overflow:hidden;text-overflow:ellipsis}
+.moves li.bad{color:var(--red)}
+.moves li.new{animation:write .5s steps(8) both}
+@keyframes write{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.sh-foot{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pbtn{background:transparent;border:1.5px solid var(--print);color:var(--print);font:700 14px var(--f-ui);letter-spacing:.05em;text-transform:uppercase;min-height:38px;padding:0 14px;border-radius:2px;cursor:pointer}
+.pbtn:hover{background:rgba(45,91,85,.08)}
+.pbtn:disabled{opacity:.45;cursor:default}
+.stampbtn{position:relative;background:transparent;border:3px solid var(--red);color:var(--red);font:800 26px/1 var(--f-disp);letter-spacing:.06em;text-transform:uppercase;padding:10px 26px 12px;border-radius:4px;cursor:pointer;transform:rotate(-2.5deg);transition:transform .12s}
+.stampbtn::after{content:"";position:absolute;inset:3px;border:1.5px solid var(--red);border-radius:2px;opacity:.6}
+.stampbtn:hover{background:rgba(179,38,30,.07);transform:rotate(-1deg) scale(1.03)}
+.stampbtn:active{transform:rotate(-2.5deg) scale(.96)}
+.combo{display:flex;align-items:baseline;gap:6px}
+.combo .tally{font:600 26px/1 var(--f-hand);letter-spacing:-2px;color:var(--ink)}
+.combo .x{font:800 18px var(--f-disp);color:var(--red)}
+/* меню-заявка */
+.form{flex:1 1 auto;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}
+.opt{display:flex;align-items:center;gap:9px;background:transparent;border:0;padding:4px 0;cursor:pointer;text-align:left;font:600 22px/1.05 var(--f-hand);color:var(--ink);min-height:34px}
+.opt .box{flex:0 0 auto;width:20px;height:20px;border:1.8px solid var(--print);position:relative;background:rgba(255,255,255,.35)}
+.opt[aria-pressed="true"] .box::after{content:"";position:absolute;left:3px;top:-7px;width:9px;height:19px;border:solid var(--ink);border-width:0 3.5px 3.5px 0;transform:rotate(40deg);border-radius:1px}
+.opt.wide{grid-column:1/-1}
+.skins{display:flex;gap:6px}
+.skin{width:58px;height:70px;border:1.5px solid var(--print);background:rgba(255,255,255,.25);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;cursor:pointer;padding:3px 0 2px;position:relative}
+.skin svg{width:30px;height:40px}
+.skin small{font:700 11px var(--f-ui);color:var(--print)}
+.skin[aria-pressed="true"]{border:2.5px solid var(--ink);background:rgba(255,255,255,.55)}
+.skin:disabled{cursor:default}
+.skin:disabled svg{opacity:.28}
+.best{font:600 21px var(--f-hand);color:var(--print)}
+.result{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0;justify-content:center}
+.result .big{font:800 52px/1 var(--f-disp);color:var(--ink)}
+.result .bigstars{display:flex;gap:10px}
+.result .bigstars svg{width:46px;height:46px}
+.result .hw{font-size:26px;line-height:1.15}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+details.rts-teacher-only{display:none}
+@media (min-height:900px){details.rts-teacher-only{display:block;font-size:13px;color:var(--print)}}
+details summary{cursor:pointer;font:700 12px var(--f-ui);text-transform:uppercase;letter-spacing:.06em}
+details table{width:100%;border-collapse:collapse;margin-top:4px}
+details td,details th{text-align:left;border-top:1px solid rgba(45,91,85,.35);padding:3px 2px}
+/* пауза */
+.veil{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(10,20,15,.62)}
+.note-card{background:var(--paper);background-image:var(--paper-tex);color:var(--ink);padding:22px 28px 24px;transform:rotate(-1.2deg);box-shadow:0 18px 30px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:14px;align-items:flex-start;min-width:280px}
+.note-card h2{margin:0;font:800 34px var(--f-disp);color:var(--print)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+.float{position:fixed;z-index:31;pointer-events:none;font:600 26px/1 var(--f-hand);color:var(--ink);background:var(--paper);padding:3px 9px 5px;box-shadow:0 4px 8px rgba(0,0,0,.35);white-space:nowrap;rotate:-4deg}
+.float.bad{color:var(--red)}
+.nogl{display:none}
+/* узкие экраны и встраивание */
+@media (max-width:760px),(max-aspect-ratio:4/5){
+  #app{padding:8px 10px 10px}
+  .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,54%) minmax(0,46%);gap:12px}
+  .sheet{transform:none;padding:12px 14px}
+  .moves{display:none}
+  .prob{font-size:30px}
+  .sheet{overflow:auto}
+  .result{justify-content:flex-start;flex:0 0 auto}
+  .fields{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .mark{font-size:20px}.mark svg{width:20px;height:26px}
+  .tag{font-size:12px;padding:0 8px;min-height:32px}
+  .tools{gap:5px}
+}
+html.rts-embed-root #app{padding:6px 12px 8px}
+html.rts-embed-root .bar{min-height:34px}
+html.rts-embed-root .mark{font-size:22px}
+@media (max-height:620px){.sheet{padding:12px 16px;gap:6px}.sh-title{font-size:20px}.prob{font-size:30px}.moves li{height:26px;line-height:26px;font-size:20px}.moves{background-size:100% 26px}.fields .hw{font-size:22px}.result .big{font-size:40px}}
+
+/* бланк масштабируется от своей ширины (контейнерные единицы); выше заданы значения в px на случай старых браузеров */
+.sheet{container-type:inline-size}
+@supports (width:1cqw){
+  .sheet{padding:clamp(12px,4.5cqw,30px) clamp(14px,5cqw,34px) clamp(12px,4cqw,26px);gap:clamp(6px,2.4cqw,16px)}
+  .sheet .lbl{font-size:clamp(11px,3cqw,17px)}
+  .sheet .hw{font-size:clamp(20px,6cqw,36px)}
+  .sh-title{font-size:clamp(19px,6cqw,36px)}
+  .prob{font-size:clamp(28px,10cqw,64px)}
+  .prob.text{font-size:clamp(18px,5.6cqw,32px)}
+  .ask{font-size:clamp(22px,7.5cqw,46px)}
+  .note{font-size:clamp(19px,5.5cqw,32px)}
+  .fields .hw{font-size:clamp(21px,6.4cqw,38px)}
+  .tour{font-size:clamp(11px,2.9cqw,16px)}
+  .tour .st{height:clamp(14px,3.8cqw,22px)}.tour .st svg{width:clamp(13px,3.5cqw,21px);height:clamp(13px,3.5cqw,21px)}
+  .moves li{height:clamp(26px,7.5cqw,44px);line-height:clamp(26px,7.5cqw,44px);font-size:clamp(19px,5.7cqw,34px);grid-template-columns:7cqw 25cqw 1fr}
+  .moves{background-size:100% clamp(26px,7.5cqw,44px)}
+  .moves li .n{font-size:clamp(11px,3.2cqw,18px)}
+  .pbtn{font-size:clamp(13px,3.5cqw,19px);min-height:clamp(36px,9.5cqw,52px)}
+  .stampbtn{font-size:clamp(22px,6.6cqw,40px)}
+  .opt{font-size:clamp(19px,5.6cqw,32px);min-height:clamp(30px,8.4cqw,48px)}
+  .opt .box{width:clamp(18px,5cqw,28px);height:clamp(18px,5cqw,28px)}
+  .skin{width:clamp(52px,14.5cqw,84px);height:clamp(64px,17.5cqw,100px)}
+  .skin svg{width:clamp(28px,7.5cqw,44px);height:clamp(37px,10cqw,58px)}
+  .skin small{font-size:clamp(10px,2.8cqw,15px)}
+  .best{font-size:clamp(19px,5.3cqw,30px)}
+  .result .big{font-size:clamp(40px,14cqw,84px)}
+  .result .bigstars svg{width:clamp(38px,12cqw,72px);height:clamp(38px,12cqw,72px)}
+  .result .hw{font-size:clamp(21px,6.4cqw,38px)}
+  .sh-foot .lbl,.row .lbl{font-size:clamp(11px,2.9cqw,16px)}
+}
+@media (max-height:620px){@supports (width:1cqw){.prob{font-size:clamp(26px,8.5cqw,40px)}.moves li{height:26px;line-height:26px;font-size:20px}.moves{background-size:100% 26px}.opt{min-height:28px;font-size:19px}.sheet .hw{font-size:20px}}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<canvas id="sky"></canvas>
-<canvas id="fx"></canvas>
-
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".45" stop-color="#ffc93c"/><stop offset="1" stop-color="#c97a0c"/></linearGradient>
-    <linearGradient id="gStar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c2"/><stop offset="1" stop-color="#f3a51b"/></linearGradient>
-    <symbol id="knightIcon" viewBox="0 0 100 100">
-      <ellipse cx="50" cy="93" rx="32" ry="5" fill="rgba(0,0,0,.25)"/>
-      <rect x="20" y="80" width="60" height="11" rx="4" fill="url(#gGold)" stroke="#5a3300" stroke-width="3"/>
-      <rect x="27" y="71" width="46" height="11" rx="4" fill="url(#gGold)" stroke="#5a3300" stroke-width="3"/>
-      <path d="M31 72 C30 58 35 50 44 44 L31 47 C24 48 19 43 21 37 L38 21 C40 15 44 11 49 10 L51 3 L57 11 C71 15 79 32 77 50 C76 61 71 68 70 72 Z" fill="url(#gGold)" stroke="#5a3300" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M57 12 C66 18 72 30 71 44 M62 14 C70 22 75 34 74 48" fill="none" stroke="#a8650a" stroke-width="2.5" stroke-linecap="round"/>
-      <path d="M23 38 C27 37 31 38 33 40" fill="none" stroke="#5a3300" stroke-width="2.5" stroke-linecap="round"/>
-      <circle cx="46" cy="23" r="3.6" fill="#2b1800"/><circle cx="47" cy="22" r="1.2" fill="#fff"/>
-      <path d="M36 26 C40 24 44 18 49 16" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="2.5" stroke-linecap="round"/>
+    <linearGradient id="gKn" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--kn-a)"/><stop offset=".55" style="stop-color:var(--kn-a)"/><stop offset="1" style="stop-color:var(--kn-b)"/></linearGradient>
+    <linearGradient id="gEb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5b4639"/><stop offset=".45" stop-color="#2a1f19"/><stop offset="1" stop-color="#0f0b09"/></linearGradient>
+    <g id="base">
+      <path d="M12 126 Q12 115 23 113.5 L77 113.5 Q88 115 88 126 Z"/>
+      <path d="M20 114 Q20 106.5 28 105 L72 105 Q80 106.5 80 114 Z"/>
+      <path d="M26 105.5 L28.5 98 L71.5 98 L74 105.5 Z"/>
+    </g>
+    <symbol id="p-knight" viewBox="0 0 100 130">
+      <g fill="url(#gKn)" stroke="var(--kn-line)" stroke-width="2.4" stroke-linejoin="round">
+        <use href="#base"/>
+        <path d="M30 98 C29 86 33 78 41 72 C33 73 25 72 19 68 C13 65 10 59 12 53 C13 49 15 46 18 44 C24 36 30 28 36 22 L37 9 L45.5 18 C58 14 72 22 78 38 C84 54 82 74 72 98 Z"/>
+      </g>
+      <g fill="none" stroke="var(--kn-mark)" stroke-width="2" stroke-linecap="round">
+        <path d="M64 23 Q71 29 73 37 M75 44 Q79 51 79 59 M79 66 Q80 76 77 86"/>
+        <path d="M30 51 Q38 55 41 66"/>
+        <path d="M12.5 57.5 Q18 59 23 56.5"/>
+        <path d="M27 101.5 L73 101.5" stroke-opacity=".6"/>
+      </g>
+      <ellipse cx="37" cy="31" rx="3.2" ry="2.3" fill="var(--kn-line)"/>
+      <ellipse cx="17" cy="49.5" rx="1.8" ry="1.3" fill="var(--kn-line)"/>
     </symbol>
-    <symbol id="star" viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.1.8-5.3 4.9 1.5 7.1L12 17.6l-6.4 3.6 1.5-7.1L1.8 9.2l7.1-.8z" fill="url(#gStar)" stroke="#9b5f08" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+    <symbol id="p-king" viewBox="0 0 100 130">
+      <g fill="url(#gEb)" stroke="#0b0806" stroke-width="2.2" stroke-linejoin="round">
+        <use href="#base"/>
+        <path d="M31 98 C34 80 38 64 40 52 L60 52 C62 64 66 80 69 98 Z"/>
+        <path d="M33 53 L67 53 L64 45 L36 45 Z"/>
+        <path d="M36 45 C29 37 31 25 40 23 C44 29 46 29 50 25 C54 29 56 29 60 23 C69 25 71 37 64 45 Z"/>
+        <path d="M46.5 4 H53.5 V10 H59 V16 H53.5 V24 H46.5 V16 H41 V10 H46.5 Z"/>
+      </g>
+      <path d="M40 70 Q41 84 40 96" stroke="#8a7464" stroke-width="2" fill="none" stroke-linecap="round" opacity=".55"/>
+    </symbol>
+    <symbol id="p-pawn" viewBox="0 0 100 130">
+      <g fill="url(#gEb)" stroke="#0b0806" stroke-width="2.2" stroke-linejoin="round">
+        <use href="#base"/>
+        <path d="M33 98 C36 88 42 82 44 76 L56 76 C58 82 64 88 67 98 Z"/>
+        <ellipse cx="50" cy="75" rx="13" ry="4"/>
+        <circle cx="50" cy="58" r="15"/>
+      </g>
+      <path d="M43 51 Q46 47 50 46" stroke="#8a7464" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".6"/>
+    </symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="M12 2.2l2.9 6.2 6.8.7-5.1 4.6 1.4 6.7L12 17l-6 3.4 1.4-6.7-5.1-4.6 6.8-.7z" stroke-linejoin="round"/></symbol>
   </defs>
 </svg>
 
-<div class="wrap" data-rts-fit-off="1">
-  <header>
-    <div class="logo"><svg aria-hidden="true"><use href="#knightIcon"/></svg>Ход конём</div>
-    <div class="hud">
-      <div class="pill" id="progress" aria-live="polite">Уровень 1 / 5 · задание 1 / 5</div>
-      <div class="pill streak" id="streak" aria-live="polite">🔥 серия 0</div>
-      <button class="btn" id="pauseBtn" type="button" aria-label="Пауза (P)">⏸ Пауза</button>
-      <button class="btn" id="mute" type="button" aria-label="Включить звук">🔇</button>
-      <div class="score" id="score" aria-live="polite"><svg class="star" aria-hidden="true"><use href="#star"/></svg><span id="gems">0</span></div>
+<div id="app">
+  <header class="bar">
+    <h1 class="mark"><svg aria-hidden="true" viewBox="0 0 100 130"><use href="#p-knight"/></svg><span id="tTitle">Ход конём</span></h1>
+    <div class="tools">
+      <button class="tag" id="btnMenu" type="button">Меню</button>
+      <button class="tag" id="btnPause" type="button">Пауза</button>
+      <button class="tag" id="btnSound" type="button" aria-pressed="false">Звук выкл</button>
     </div>
   </header>
-  <nav class="levels" id="levels" aria-label="Уровни"></nav>
-
-  <div class="game">
-    <section class="card" id="card" aria-live="polite"></section>
-    <div class="stage">
+  <main class="stage">
+    <div class="boardWrap" id="boardWrap">
       <div class="boardBox" id="boardBox">
-        <div class="frame"></div>
-        <div class="board" id="board"></div>
-        <div class="knight idle" id="knight" aria-hidden="true"><svg><use href="#knightIcon"/></svg></div>
+        <canvas id="wood" aria-hidden="true"></canvas>
+        <div class="inner" id="inner">
+          <svg class="route" id="route" viewBox="0 0 600 600" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div class="pieces" id="pieces" aria-hidden="true"></div>
+          <div class="grid" id="grid" role="group" aria-label="Доска"></div>
+          <div class="knight" id="knight" aria-hidden="true"><svg viewBox="0 0 100 130"><use href="#p-knight"/></svg></div>
+          <div class="stamp" id="stamp" hidden>МАТ</div>
+        </div>
       </div>
     </div>
-  </div>
-
-  <details id="teacher" class="rts-teacher-only"><summary>Для учителя: как решал</summary><div id="report"></div></details>
+    <section class="sheet" id="sheet" aria-live="polite"></section>
+  </main>
 </div>
-
-<div class="overlay" id="start">
-  <div class="modal">
-    <svg class="hero" aria-hidden="true"><use href="#knightIcon"/></svg>
-    <h2>Ход конём</h2>
-    <p>Конь ходит буквой «Г»: две клетки прямо и одну вбок. Прыгай только на монету с верным ответом.</p>
-    <p id="startBlurb">5 уровней по 5 заданий. Серия верных ходов умножает очки.</p>
-    <div class="mg-h">Тема</div><div class="chips" id="topicChips"></div>
-    <div class="mg-h">Сложность</div><div class="chips" id="diffChips"></div>
-    <button class="btn main huge" id="play" type="button">Играть ♞</button>
-  </div>
-</div>
-
-<script>
-(function(){
-const $=id=>document.getElementById(id);
-const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const svgUse=(id,cls)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');if(cls)s.setAttribute('class',cls);const u=document.createElementNS('http://www.w3.org/2000/svg','use');u.setAttribute('href','#'+id);s.append(u);return s};
-const N=6;
-const normMinus=s=>String(s).replace(/[−–—]/g,'-').replace(/\s+/g,'').replace(/,/g,'.');
-const hasPct=s=>/%/.test(String(s));
-function toNum(s,asPct){
-  let t=normMinus(s);
-  if(asPct||/%$/.test(t)){const n=Number(t.replace(/%/g,''));return Number.isFinite(n)?n:NaN}
-  const m=t.match(/^(-)?(\d+)\/(\d+)$/);
-  if(m&&Number(m[3])!==0)return (m[1]?-1:1)*Number(m[2])/Number(m[3]);
-  const n=Number(t);return n;
-}
-const sameAns=(x,y)=>{
-  if(x===y)return true;
-  const a=normMinus(x),b=normMinus(y);
-  if(a===b)return true;
-  if(hasPct(x)||hasPct(y)){
-    const na=toNum(x,true),nb=toNum(y,true);
-    return Number.isFinite(na)&&Number.isFinite(nb)&&na===nb;
-  }
-  const na=toNum(x),nb=toNum(y);
-  if(Number.isFinite(na)&&Number.isFinite(nb))return Math.abs(na-nb)<1e-9;
-  return false;
-};
-const fmtAns=v=>{
-  if(typeof v==='number'&&Number.isFinite(v))return String(v).replace(/-/g,'−').replace('.',',');
-  return String(v).replace(/-/g,'−');
-};
-const taskLabel=t=>t.q||t.t||'';
-
-function resolveGrade(raw){
-  if(raw==null||raw==='')return 6; // без параметра Number(null)=0 давал дошкольный банк
-  const n=Number(raw);
-  if(!Number.isFinite(n))return 6;
-  if(n===0||n===12)return 0;
-  if(n>=1&&n<=11)return n;
-  return 6;
-}
-function readGrade(){
-  const p=new URLSearchParams(location.search);
-  return resolveGrade(p.get('grade')??p.get('class'));
-}
-
-const BANKS={
-0:[
-{name:"Счёт",tag:"Уровень 1 · считаем до 10",tasks:[
-  {q:"Сколько будет 1, 2, 3, 4, …?",a:5,hint:"После четырёх идёт пять.",wrong:[4,6,3]},
-  {q:"Какое число идёт сразу после 7?",a:8,hint:"Считай: 7, потом 8.",wrong:[6,9,7]},
-  {q:"Какое число стоит перед 6?",a:5,hint:"Перед шестью стоит пять.",wrong:[7,4,6]},
-  {t:"На тарелке 3 яблока и ещё 2 яблока. Сколько всего?",a:5,hint:"3 и ещё 2 — это 5.",wrong:[32,6,4]},
-  {q:"Что больше: 9 или 6? Напиши большее число",a:9,hint:"Девять больше шести.",wrong:[6,3,15]}]},
-{name:"Соседи",tag:"Уровень 2 · соседи чисел",tasks:[
-  {q:"Сосед справа у числа 2",a:3,hint:"Справа — следующее число: 3.",wrong:[1,4,2]},
-  {q:"Сосед слева у числа 10",a:9,hint:"Слева — предыдущее число: 9.",wrong:[11,8,10]},
-  {q:"Какое число между 4 и 6?",a:5,hint:"Между 4 и 6 стоит 5.",wrong:[3,7,10]},
-  {t:"У Кати 4 карандаша, у Пети столько же. Сколько у Пети?",a:4,hint:"Столько же — значит тоже 4.",wrong:[8,0,5]},
-  {q:"Сколько пальцев на одной руке?",a:5,hint:"На одной руке пять пальцев.",wrong:[4,10,6]}]},
-{name:"Сложение",tag:"Уровень 3 · сложение до 10",tasks:[
-  {q:"2 + 3",a:5,hint:"Два и ещё три — пять.",wrong:[6,23,4]},
-  {q:"4 + 4",a:8,hint:"Четыре плюс четыре — восемь.",wrong:[44,7,9]},
-  {q:"1 + 6",a:7,hint:"К шести прибавили один — семь.",wrong:[5,16,8]},
-  {q:"5 + 5",a:10,hint:"Пять и пять — десять.",wrong:[55,9,0]},
-  {q:"7 + 2",a:9,hint:"Семь и ещё два — девять.",wrong:[5,72,8]}]},
-{name:"Вычитание",tag:"Уровень 4 · вычитание до 10",tasks:[
-  {q:"5 − 2",a:3,hint:"От пяти отняли два — осталось три.",wrong:[7,4,1]},
-  {q:"8 − 3",a:5,hint:"Восемь без трёх — пять.",wrong:[11,4,6]},
-  {q:"10 − 1",a:9,hint:"Десять без одного — девять.",wrong:[11,8,10]},
-  {q:"6 − 6",a:0,hint:"Если отнять столько же, ничего не останется.",wrong:[6,12,1]},
-  {q:"9 − 4",a:5,hint:"Девять без четырёх — пять.",wrong:[13,6,4]}]},
-{name:"Задачи",tag:"Уровень 5 · задачки",tasks:[
-  {t:"У зайки было 4 морковки, одну съел. Сколько осталось?",a:3,hint:"4 без 1 — это 3.",wrong:[5,1,4]},
-  {t:"В корзине 2 гриба, положили ещё 3. Сколько стало?",a:5,hint:"2 + 3 = 5.",wrong:[23,6,1]},
-  {t:"На ветке 6 птичек, 2 улетели. Сколько осталось?",a:4,hint:"6 − 2 = 4.",wrong:[8,2,5]},
-  {t:"Сколько ног у двух собак?",a:8,hint:"У каждой собаки 4 ноги, 4 + 4 = 8.",wrong:[2,6,4]},
-  {t:"Маша нашла 5 шишек, одну отдала. Сколько у неё?",a:4,hint:"5 − 1 = 4.",wrong:[6,1,5]}]}
-],
-1:[
-{name:"Сложение",tag:"Уровень 1 · сложение до 20",tasks:[
-  {q:"7 + 5",a:12,hint:"7 + 3 = 10, и ещё 2 — будет 12.",wrong:[2,75,11]},
-  {q:"9 + 8",a:17,hint:"9 + 1 = 10, осталось 7, всего 17.",wrong:[18,16,98]},
-  {q:"6 + 7",a:13,hint:"6 + 4 = 10, и ещё 3 — 13.",wrong:[12,14,1]},
-  {q:"11 + 4",a:15,hint:"11 и ещё 4 — 15.",wrong:[7,114,16]},
-  {q:"8 + 8",a:16,hint:"Два раза по восемь — 16.",wrong:[88,15,0]}]},
-{name:"Вычитание",tag:"Уровень 2 · вычитание до 20",tasks:[
-  {q:"15 − 6",a:9,hint:"15 − 5 = 10, ещё 1 — останется 9.",wrong:[21,8,11]},
-  {q:"12 − 8",a:4,hint:"12 − 8 = 4.",wrong:[20,5,6]},
-  {q:"20 − 7",a:13,hint:"20 без 7 — 13.",wrong:[27,14,17]},
-  {q:"14 − 9",a:5,hint:"14 − 10 = 4, но отняли на 1 меньше, значит 5.",wrong:[23,6,4]},
-  {q:"18 − 18",a:0,hint:"Отняли столько же, сколько было.",wrong:[18,36,1]}]},
-{name:"Через 10",tag:"Уровень 3 · переход через десяток",tasks:[
-  {q:"8 + 5",a:13,hint:"До 10 не хватает 2, осталось 3: 10 + 3 = 13.",wrong:[12,3,85]},
-  {q:"9 + 6",a:15,hint:"9 + 1 = 10, ещё 5 — 15.",wrong:[14,16,3]},
-  {q:"7 + 8",a:15,hint:"7 + 3 = 10, ещё 5 — 15.",wrong:[16,14,1]},
-  {q:"16 − 7",a:9,hint:"16 − 6 = 10, ещё 1 — останется 9.",wrong:[23,8,11]},
-  {q:"13 − 5",a:8,hint:"13 − 3 = 10, ещё 2 — останется 8.",wrong:[18,9,7]}]},
-{name:"Сравнение",tag:"Уровень 4 · на сколько больше",tasks:[
-  {t:"На сколько 12 больше, чем 8?",a:4,hint:"12 − 8 = 4.",wrong:[20,8,12]},
-  {t:"На сколько 9 меньше, чем 15?",a:6,hint:"15 − 9 = 6.",wrong:[24,9,5]},
-  {q:"7 + ? = 10. Найди число",a:3,hint:"До десяти от семи не хватает трёх.",wrong:[17,2,4]},
-  {q:"Какое слагаемое: 6 + ? = 14",a:8,hint:"14 − 6 = 8.",wrong:[20,7,9]},
-  {t:"У Ани 11 наклеек, у Бори на 3 меньше. Сколько у Бори?",a:8,hint:"11 − 3 = 8.",wrong:[14,3,9]}]},
-{name:"Задачи",tag:"Уровень 5 · задачи 1 класса",tasks:[
-  {t:"В коробке 9 карандашей, взяли 4. Сколько осталось?",a:5,hint:"9 − 4 = 5.",wrong:[13,4,6]},
-  {t:"На одной полке 8 книг, на другой 7. Сколько всего?",a:15,hint:"8 + 7 = 15.",wrong:[1,16,14]},
-  {t:"У Васи 10 открыток, ему подарили ещё 6. Сколько стало?",a:16,hint:"10 + 6 = 16.",wrong:[4,15,60]},
-  {t:"Из 20 яблок 5 съели. Сколько осталось?",a:15,hint:"20 − 5 = 15.",wrong:[25,14,4]},
-  {t:"В ряду 6 парт, за каждой сидят 2 ученика. Сколько учеников?",a:12,hint:"6 раз по 2 — это 12.",wrong:[8,4,16]}]}
-],
-2:[
-{name:"Сложение",tag:"Уровень 1 · сложение до 100",tasks:[
-  {q:"36 + 23",a:59,hint:"Сложи единицы: 6 + 3 = 9, десятки: 3 + 2 = 5, всего 59.",wrong:[513,58,13]},
-  {q:"48 + 17",a:65,hint:"8 + 7 = 15, пишем 5 и 1 десяток в уме: 4 + 1 + 1 = 6.",wrong:[55,31,64]},
-  {q:"29 + 11",a:40,hint:"29 + 10 = 39, ещё 1 — 40.",wrong:[38,30,18]},
-  {q:"55 + 27",a:82,hint:"5 + 7 = 12, 5 + 2 + 1 = 8, ответ 82.",wrong:[72,32,81]},
-  {q:"70 + 18",a:88,hint:"70 и 18 — это 88.",wrong:[52,98,80]}]},
-{name:"Вычитание",tag:"Уровень 2 · вычитание до 100",tasks:[
-  {q:"54 − 21",a:33,hint:"4 − 1 = 3, 5 − 2 = 3, ответ 33.",wrong:[75,35,13]},
-  {q:"80 − 36",a:44,hint:"80 − 30 = 50, 50 − 6 = 44.",wrong:[116,46,54]},
-  {q:"63 − 19",a:44,hint:"63 − 20 = 43, прибавили лишнее 1: 44.",wrong:[82,53,42]},
-  {q:"100 − 45",a:55,hint:"100 − 40 = 60, 60 − 5 = 55.",wrong:[45,145,65]},
-  {q:"72 − 8",a:64,hint:"2 меньше 8 — займи десяток: 12 − 8 = 4, десятков останется 6.",wrong:[80,66,58]}]},
-{name:"Таблица",tag:"Уровень 3 · умножение 2, 5 и 10",tasks:[
-  {q:"5 · 6",a:30,hint:"Пять раз по шесть — 30, или 5 · 6 = 30.",wrong:[11,25,56]},
-  {q:"2 · 9",a:18,hint:"Дважды девять — 18.",wrong:[11,29,16]},
-  {q:"10 · 7",a:70,hint:"Приписать ноль: 7 и 0 — 70.",wrong:[17,60,107]},
-  {q:"5 · 8",a:40,hint:"5 · 8 = 40.",wrong:[13,35,58]},
-  {q:"2 · 15",a:30,hint:"15 + 15 = 30.",wrong:[17,13,25]}]},
-{name:"Разряд",tag:"Уровень 4 · десятки и единицы",tasks:[
-  {q:"Сколько десятков в числе 47?",a:4,hint:"В числе 47 четыре десятка и семь единиц.",wrong:[7,47,3]},
-  {q:"Сколько единиц в числе 83?",a:3,hint:"Справа стоит цифра единиц — 3.",wrong:[8,83,5]},
-  {q:"40 + 9",a:49,hint:"Четыре десятка и девять единиц — 49.",wrong:[31,409,50]},
-  {t:"Число 60 увеличили на 15. Сколько получилось?",a:75,hint:"60 + 15 = 75.",wrong:[45,65,16]},
-  {q:"90 − 20",a:70,hint:"Девять десятков без двух — семь десятков, 70.",wrong:[110,80,60]}]},
-{name:"Задачи",tag:"Уровень 5 · задачи 2 класса",tasks:[
-  {t:"Тетрадь стоит 18 ₽, купили 2. Сколько заплатили?",a:36,hint:"18 + 18 = 36.",wrong:[20,16,38]},
-  {t:"В автобусе 45 мест, занято 27. Сколько свободно?",a:18,hint:"45 − 27 = 18.",wrong:[72,22,17]},
-  {t:"У Саши 30 марок, у Даши на 12 больше. Сколько у Даши?",a:42,hint:"30 + 12 = 42.",wrong:[18,32,28]},
-  {t:"Лента 80 см, отрезали 25 см. Сколько осталось?",a:55,hint:"80 − 25 = 55.",wrong:[105,65,45]},
-  {t:"5 коробок по 10 карандашей. Сколько карандашей?",a:50,hint:"5 · 10 = 50.",wrong:[15,40,60]}]}
-],
-3:[
-{name:"Таблица",tag:"Уровень 1 · таблица умножения",tasks:[
-  {q:"6 · 7",a:42,hint:"6 · 7 = 42. Можно 6 · 5 = 30 и ещё 6 · 2 = 12.",wrong:[13,36,67]},
-  {q:"8 · 8",a:64,hint:"8 · 8 = 64.",wrong:[16,56,88]},
-  {q:"9 · 6",a:54,hint:"9 · 6 = 54, или 10 · 6 − 6.",wrong:[15,63,96]},
-  {q:"7 · 8",a:56,hint:"7 · 8 = 56.",wrong:[15,48,78]},
-  {q:"4 · 9",a:36,hint:"4 · 9 = 36.",wrong:[13,32,49]}]},
-{name:"Деление",tag:"Уровень 2 · деление",tasks:[
-  {q:"36 : 6",a:6,hint:"6 · 6 = 36, значит 36 : 6 = 6.",wrong:[30,9,12]},
-  {q:"48 : 8",a:6,hint:"8 · 6 = 48.",wrong:[40,8,7]},
-  {q:"63 : 9",a:7,hint:"9 · 7 = 63.",wrong:[54,8,6]},
-  {q:"56 : 7",a:8,hint:"7 · 8 = 56.",wrong:[49,9,7]},
-  {q:"81 : 9",a:9,hint:"9 · 9 = 81.",wrong:[72,8,18]}]},
-{name:"Внетаблично",tag:"Уровень 3 · внетабличное умножение",tasks:[
-  {q:"12 · 4",a:48,hint:"10 · 4 = 40, 2 · 4 = 8, всего 48.",wrong:[16,36,24]},
-  {q:"15 · 6",a:90,hint:"10 · 6 = 60, 5 · 6 = 30, всего 90.",wrong:[21,80,75]},
-  {q:"23 · 3",a:69,hint:"20 · 3 = 60, 3 · 3 = 9, всего 69.",wrong:[26,66,53]},
-  {q:"48 : 4",a:12,hint:"40 : 4 = 10, 8 : 4 = 2, всего 12.",wrong:[44,16,8]},
-  {q:"96 : 8",a:12,hint:"80 : 8 = 10, 16 : 8 = 2, всего 12.",wrong:[88,11,18]}]},
-{name:"Порядок",tag:"Уровень 4 · порядок действий",tasks:[
-  {q:"3 + 4 · 2",a:11,hint:"Сначала умножение: 4 · 2 = 8, потом 3 + 8 = 11.",wrong:[14,10,7]},
-  {q:"20 − 12 : 4",a:17,hint:"Сначала деление: 12 : 4 = 3, 20 − 3 = 17.",wrong:[2,16,8]},
-  {q:"(7 + 5) · 2",a:24,hint:"Сначала скобки: 7 + 5 = 12, 12 · 2 = 24.",wrong:[17,14,19]},
-  {q:"9 · 0 + 5",a:5,hint:"Любое число на 0 даёт 0, потом 0 + 5 = 5.",wrong:[0,45,14]},
-  {q:"18 : 2 + 3",a:12,hint:"18 : 2 = 9, 9 + 3 = 12.",wrong:[18,6,15]}]},
-{name:"Задачи",tag:"Уровень 5 · задачи 3 класса",tasks:[
-  {t:"6 пакетов по 8 яблок. Сколько яблок?",a:48,hint:"6 · 8 = 48.",wrong:[14,42,16]},
-  {t:"36 тетрадей разложили по 9 в пачку. Сколько пачек?",a:4,hint:"36 : 9 = 4.",wrong:[27,6,45]},
-  {t:"Ручка 12 ₽, купили 5. Сколько заплатили?",a:60,hint:"12 · 5 = 60.",wrong:[17,50,7]},
-  {t:"В зале 7 рядов по 9 стульев. Сколько стульев?",a:63,hint:"7 · 9 = 63.",wrong:[16,56,72]},
-  {t:"Катя прочитала 45 страниц за 5 дней поровну. По сколько в день?",a:9,hint:"45 : 5 = 9.",wrong:[40,8,50]}]}
-],
-4:[
-{name:"Многозначные",tag:"Уровень 1 · сложение и вычитание",tasks:[
-  {q:"125 + 48",a:173,hint:"125 + 50 = 175, без двух лишних — 173.",wrong:[163,77,153]},
-  {q:"400 − 175",a:225,hint:"400 − 200 = 200, верни 25: 225.",wrong:[575,325,235]},
-  {q:"236 + 164",a:400,hint:"236 + 164 = 400.",wrong:[300,390,72]},
-  {q:"1000 − 250",a:750,hint:"1000 − 250 = 750.",wrong:[1250,850,250]},
-  {q:"508 − 79",a:429,hint:"508 − 80 = 428, верни 1: 429.",wrong:[587,431,419]}]},
-{name:"Умножение",tag:"Уровень 2 · умножение и деление",tasks:[
-  {q:"25 · 4",a:100,hint:"25 · 4 = 100.",wrong:[29,80,125]},
-  {q:"120 : 6",a:20,hint:"12 : 6 = 2, значит 120 : 6 = 20.",wrong:[114,24,16]},
-  {q:"18 · 5",a:90,hint:"18 · 10 = 180, половина — 90.",wrong:[23,80,13]},
-  {q:"240 : 8",a:30,hint:"24 : 8 = 3, значит 240 : 8 = 30.",wrong:[232,20,32]},
-  {q:"15 · 12",a:180,hint:"15 · 10 = 150, 15 · 2 = 30, всего 180.",wrong:[27,150,167]}]},
-{name:"Скобки",tag:"Уровень 3 · порядок действий",tasks:[
-  {q:"100 − 6 · 7",a:58,hint:"Сначала 6 · 7 = 42, 100 − 42 = 58.",wrong:[658,94,42]},
-  {q:"(25 + 15) : 8",a:5,hint:"25 + 15 = 40, 40 : 8 = 5.",wrong:[25,8,16]},
-  {q:"9 · 8 − 20",a:52,hint:"9 · 8 = 72, 72 − 20 = 52.",wrong:[28,72,43]},
-  {q:"3 · (20 − 4)",a:48,hint:"20 − 4 = 16, 3 · 16 = 48.",wrong:[56,16,23]},
-  {q:"64 : 8 · 2",a:16,hint:"Действия слева направо: 64 : 8 = 8, 8 · 2 = 16.",wrong:[4,10,32]}]},
-{name:"Доли",tag:"Уровень 4 · доли и единицы",tasks:[
-  {q:"1/2 от 18",a:9,hint:"Половина от 18 — 9.",wrong:[8,16,36]},
-  {q:"1/4 от 20",a:5,hint:"Четверть — это 20 : 4 = 5.",wrong:[16,4,8]},
-  {q:"1/3 от 15",a:5,hint:"15 : 3 = 5.",wrong:[12,3,45]},
-  {t:"Сколько минут в 2 часах?",a:120,hint:"В одном часе 60 минут, 60 · 2 = 120.",wrong:[62,24,90]},
-  {t:"Периметр квадрата со стороной 9 см?",a:36,hint:"4 стороны по 9: 9 · 4 = 36.",wrong:[18,81,27]}]},
-{name:"Задачи",tag:"Уровень 5 · задачи 4 класса",tasks:[
-  {t:"Машина ехала 3 часа по 60 км/ч. Какой путь?",a:180,hint:"Путь = скорость · время: 60 · 3 = 180.",wrong:[63,20,120]},
-  {t:"2 кг яблок по 80 ₽ за кг. Сколько заплатить?",a:160,hint:"80 · 2 = 160.",wrong:[82,40,180]},
-  {t:"Лента 240 см разрезали на 6 равных частей. Длина одной?",a:40,hint:"240 : 6 = 40.",wrong:[234,46,36]},
-  {t:"В книге 180 страниц, прочитали 1/3. Сколько страниц?",a:60,hint:"180 : 3 = 60.",wrong:[177,90,120]},
-  {t:"Прямоугольник 8 см на 5 см. Найди периметр.",a:26,hint:"Периметр: (8 + 5) · 2 = 26.",wrong:[13,40,18]}]}
-],
-5:[
-{name:"Дроби",tag:"Уровень 1 · обыкновенные дроби",tasks:[
-  {q:"1/5 + 2/5",a:"3/5",hint:"Знаменатели одинаковые: 1 + 2 = 3, ответ 3/5.",wrong:["2/5","3/10","1/5"]},
-  {q:"7/8 − 3/8",a:"1/2",hint:"7/8 − 3/8 = 4/8, сократи на 4: 1/2.",wrong:["4/16","10/8","5/8"]},
-  {q:"2/7 + 3/7",a:"5/7",hint:"Сложи числители: 2 + 3 = 5.",wrong:["5/14","6/7","1/7"]},
-  {q:"5/6 − 1/6",a:"2/3",hint:"5/6 − 1/6 = 4/6 = 2/3.",wrong:["4/12","6/6","1/6"]},
-  {q:"1/2 + 1/6",a:"2/3",hint:"1/2 = 3/6, 3/6 + 1/6 = 4/6 = 2/3.",wrong:["2/8","1/8","1/3"]}]},
-{name:"Десятичные +",tag:"Уровень 2 · десятичные: + и −",tasks:[
-  {q:"2,4 + 1,3",a:"3,7",hint:"Сложи десятые: 4 + 3 = 7, целые 2 + 1 = 3.",wrong:["3,43","2,7","4,7"]},
-  {q:"5,6 − 2,1",a:"3,5",hint:"6 десятых без 1 — 5 десятых, целых 3.",wrong:["4,5","7,7","3,15"]},
-  {q:"0,8 + 0,7",a:"1,5",hint:"8 десятых + 7 десятых = 15 десятых = 1,5.",wrong:["0,15","1,15","0,87"]},
-  {q:"4 − 1,25",a:"2,75",hint:"4,00 − 1,25 = 2,75.",wrong:["3,25","2,25","5,25"]},
-  {q:"3,05 + 0,2",a:"3,25",hint:"3,05 + 0,20 = 3,25.",wrong:["3,07","5,05","3,7"]}]},
-{name:"Десятичные ×",tag:"Уровень 3 · десятичные: × и :",tasks:[
-  {q:"0,2 · 15",a:3,hint:"0,2 — это 1/5, 15 : 5 = 3.",wrong:[17,30,1.5]},
-  {q:"1,5 · 4",a:6,hint:"1,5 четыре раза: 6, или 15 · 4 / 10.",wrong:[5.5,2.5,8]},
-  {q:"3,6 : 3",a:"1,2",hint:"36 : 3 = 12, запятая как в 3,6: 1,2.",wrong:["1,8","0,12","6,6"]},
-  {q:"0,25 · 8",a:2,hint:"0,25 — четверть, 8 : 4 = 2.",wrong:[2.25,0.2,6]},
-  {q:"4,8 : 0,4",a:12,hint:"Умножь оба на 10: 48 : 4 = 12.",wrong:[1.2,4.4,0.12]}]},
-{name:"Часть числа",tag:"Уровень 4 · часть от числа",tasks:[
-  {q:"3/4 от 20",a:15,hint:"1/4 от 20 — это 5, тогда 3/4 — 15.",wrong:[17,5,24]},
-  {q:"2/5 от 30",a:12,hint:"1/5 от 30 — 6, 2/5 — 12.",wrong:[28,10,15]},
-  {q:"0,1 от 70",a:7,hint:"0,1 — это 1/10, 70 : 10 = 7.",wrong:[69,10,63]},
-  {t:"Нашли 2/3 от 27 км. Сколько километров?",a:18,hint:"27 : 3 = 9, 9 · 2 = 18.",wrong:[25,9,21]},
-  {q:"5/8 от 16",a:10,hint:"16 : 8 = 2, 2 · 5 = 10.",wrong:[11,8,21]}]},
-{name:"Задачи",tag:"Уровень 5 · задачи 5 класса",tasks:[
-  {t:"Кусок ткани 2,5 м разрезали пополам. Длина одной части?",a:"1,25",hint:"2,5 : 2 = 1,25.",wrong:["2,3","5","1,5"]},
-  {t:"В пакете 0,8 кг муки, взяли 0,35 кг. Сколько осталось?",a:"0,45",hint:"0,80 − 0,35 = 0,45.",wrong:["1,15","0,55","0,115"]},
-  {t:"3/5 класса — это 12 учеников. Сколько всего учеников?",a:20,hint:"12 — это 3 части, одна часть 4, всего 5 частей — 20.",wrong:[15,17,36]},
-  {t:"Цена 160 ₽, скидка 1/4. Сколько скидка в рублях?",a:40,hint:"1/4 от 160 = 40.",wrong:[120,164,36]},
-  {t:"Площадь прямоугольника 1,2 м на 4 м?",a:"4,8",hint:"1,2 · 4 = 4,8.",wrong:["5,2","3,2","0,3"]}]}
-],
-6:[
-{name:"Отрицательные",tag:"Уровень 1 · отрицательные числа",tasks:[
-  {q:"−8 + 5",a:-3,hint:"От −8 шагаем на 5 вправо по числовой прямой.",wrong:[-13,3,13]},
-  {q:"6 − 11",a:-5,hint:"Из 6 нельзя вычесть 11 без перехода через ноль: 6 − 11 = −5.",wrong:[5,-17,17]},
-  {q:"−4 · 3",a:-12,hint:"Плюс на минус даёт минус: 4 · 3 = 12, знак «−».",wrong:[12,-7,7]},
-  {q:"15 + (−9)",a:6,hint:"Прибавить отрицательное — то же, что вычесть: 15 − 9.",wrong:[24,-6,14]},
-  {q:"−18 : 3",a:-6,hint:"18 : 3 = 6, и минус сохраняется.",wrong:[6,-15,15]}]},
-{name:"Дроби",tag:"Уровень 2 · обыкновенные дроби",tasks:[
-  {q:"1/2 + 1/4",a:"3/4",hint:"Приведи к знаменателю 4: 2/4 + 1/4 = 3/4.",wrong:["1/6","2/6","1/2"]},
-  {q:"3/5 − 1/5",a:"2/5",hint:"Знаменатели одинаковые — вычитай числители: 3 − 1 = 2.",wrong:["2/10","4/5","3/4"]},
-  {q:"2/3 · 3/4",a:"1/2",hint:"2/3 · 3/4 = 6/12, сократи на 6.",wrong:["6/7","5/7","1/4"]},
-  {q:"5/6 : 1/3",a:"5/2",hint:"Делить на дробь — умножить на перевёрнутую: 5/6 · 3/1 = 15/6 = 5/2.",wrong:["5/18","5/3","1/2"]},
-  {q:"3/8 + 3/8",a:"3/4",hint:"3/8 + 3/8 = 6/8, сократи на 2.",wrong:["1/2","9/8","3/8"]}]},
-{name:"Проценты",tag:"Уровень 3 · проценты",tasks:[
-  {q:"10% от 80",a:8,hint:"10% — это 1/10, значит 80 : 10 = 8.",wrong:[10,72,18]},
-  {q:"25% от 60",a:15,hint:"25% — четверть: 60 : 4 = 15.",wrong:[25,35,20]},
-  {q:"20% от 45",a:9,hint:"20% — пятая часть: 45 : 5 = 9.",wrong:[20,25,36]},
-  {t:"Увеличить 200 на 10%. Сколько получится?",a:220,hint:"10% от 200 — это 20. 200 + 20 = 220.",wrong:[210,190,20]},
-  {t:"3/4 — это сколько процентов?",a:"75%",hint:"1/4 = 25%, значит 3/4 = 75%.",wrong:["34%","50%","25%"]}]},
-{name:"Десятичные",tag:"Уровень 4 · десятичные дроби",tasks:[
-  {q:"1,6 + 0,7",a:"2,3",hint:"Шестые и седьмые десятые: 16 десятых + 7 десятых = 23 десятых.",wrong:["1,13","2,13","1,23"]},
-  {q:"3,2 − 1,8",a:"1,4",hint:"Из 2 десятых нельзя вычесть 8 — займи целую: 12 − 8 = 4 десятых, целых останется 1.",wrong:["2,6","1,6","2,4"]},
-  {q:"0,5 · 18",a:9,hint:"0,5 — это половина, половина от 18 равна 9.",wrong:[9.5,0.9,8.5]},
-  {q:"1,2 : 0,3",a:4,hint:"Умножь оба числа на 10: 12 : 3 = 4.",wrong:["0,4","3,6",2]},
-  {q:"2,5 + 1,75",a:"4,25",hint:"Сложи сотые: 2,50 + 1,75 = 4,25.",wrong:["3,25","4,5","3,125"]}]},
-{name:"Задачи",tag:"Уровень 5 · задачи 6 класса",tasks:[
-  {t:"Куртка стоит 800 ₽, скидка 15%. Сколько заплатить?",a:680,hint:"15% от 800 — это 120. 800 − 120 = 680.",wrong:[785,120,815]},
-  {t:"Было −3°. Температура упала ещё на 5°. Какая стала?",a:-8,hint:"Упала — стало ещё холоднее: −3 − 5 = −8.",wrong:[2,-2,8]},
-  {t:"40% из 25 учеников были на кружке. Сколько человек это?",a:10,hint:"10% от 25 — это 2,5, значит 40% — 10 человек.",wrong:[15,40,8]},
-  {t:"Реши уравнение: 2x + 6 = 20. Найди x.",a:7,hint:"Сначала 20 − 6 = 14, потом 14 : 2 = 7.",wrong:[13,8,26]},
-  {t:"3/5 килограмма конфет — это сколько граммов?",a:600,hint:"1 кг = 1000 г, тогда 1/5 кг = 200 г, а 3/5 — 600 г.",wrong:[350,150,500]}]}
-],
-7:[
-{name:"Степени",tag:"Уровень 1 · степени",tasks:[
-  {q:"2³",a:8,hint:"2 · 2 · 2 = 8.",wrong:[6,9,5]},
-  {q:"5²",a:25,hint:"5 · 5 = 25.",wrong:[10,7,15]},
-  {q:"10³",a:1000,hint:"10 · 10 · 10 = 1000.",wrong:[30,100,13]},
-  {q:"(−3)²",a:9,hint:"Минус на минус даёт плюс: (−3) · (−3) = 9.",wrong:[-9,6,-6]},
-  {q:"7⁰",a:1,hint:"Любое ненулевое число в степени 0 равно 1.",wrong:[0,7,70]}]},
-{name:"Уравнения",tag:"Уровень 2 · линейные уравнения",tasks:[
-  {t:"Реши: 2x + 4 = 10. Найди x.",a:3,hint:"10 − 4 = 6, 6 : 2 = 3.",wrong:[7,6,14]},
-  {t:"Реши: x − 7 = 5. Найди x.",a:12,hint:"x = 5 + 7 = 12.",wrong:[2,-2,35]},
-  {t:"Реши: 3x = 18. Найди x.",a:6,hint:"x = 18 : 3 = 6.",wrong:[15,54,9]},
-  {t:"Реши: 5x − 8 = 12. Найди x.",a:4,hint:"5x = 20, x = 4.",wrong:[3,20,8]},
-  {t:"Реши: x/4 = 3. Найди x.",a:12,hint:"x = 3 · 4 = 12.",wrong:[7,1.33,0.75]}]},
-{name:"Выражения",tag:"Уровень 3 · выражения и скобки",tasks:[
-  {q:"7 − 2 · 3",a:1,hint:"Сначала умножение: 2 · 3 = 6, 7 − 6 = 1.",wrong:[15,5,11]},
-  {q:"2 · (−5)",a:-10,hint:"Плюс на минус — минус: −10.",wrong:[10,-3,7]},
-  {q:"−(−8)",a:8,hint:"Два минуса уничтожают друг друга.",wrong:[-8,0,-16]},
-  {q:"3(4 − 7)",a:-9,hint:"4 − 7 = −3, 3 · (−3) = −9.",wrong:[-5,9,12]},
-  {q:"(−2)³",a:-8,hint:"(−2) · (−2) · (−2) = −8: нечётная степень сохраняет минус.",wrong:[8,-6,6]}]},
-{name:"Пропорции",tag:"Уровень 4 · пропорции и проценты",tasks:[
-  {t:"x / 6 = 4 / 3. Найди x.",a:8,hint:"x = 6 · 4 : 3 = 8.",wrong:[2,9,7.5]},
-  {q:"15% от 80",a:12,hint:"10% — это 8, 5% — 4, всего 12.",wrong:[15,65,18]},
-  {t:"Число увеличили на 20% и получили 60. Какое было число?",a:50,hint:"60 — это 120%, одна сотая — 0,5, 100% — 50.",wrong:[48,72,40]},
-  {q:"2/5 от 45",a:18,hint:"45 : 5 = 9, 9 · 2 = 18.",wrong:[43,9,22.5]},
-  {t:"Отношение 12 : x = 3 : 5. Найди x.",a:20,hint:"12 : 3 = 4, тогда x = 5 · 4 = 20.",wrong:[9,15,7]}]},
-{name:"Задачи",tag:"Уровень 5 · задачи 7 класса",tasks:[
-  {t:"Реши: 2(x + 3) = 14. Найди x.",a:4,hint:"x + 3 = 7, x = 4.",wrong:[10,5,8]},
-  {t:"Сумма двух чисел 19, одно на 5 больше другого. Найди меньшее.",a:7,hint:"Пусть меньшее x, тогда x + (x + 5) = 19, 2x = 14, x = 7.",wrong:[12,9,14]},
-  {t:"Автобус ехал 2,5 ч со скоростью 60 км/ч. Какой путь?",a:150,hint:"60 · 2,5 = 150.",wrong:[62.5,24,120]},
-  {t:"Скидка 20% от 450 ₽. Сколько скидка?",a:90,hint:"10% от 450 — 45, 20% — 90.",wrong:[430,360,70]},
-  {t:"Найди значение 3² + 4².",a:25,hint:"9 + 16 = 25.",wrong:[49,14,24]}]}
-],
-8:[
-{name:"Корни",tag:"Уровень 1 · квадратные корни",tasks:[
-  {q:"√49",a:7,hint:"7 · 7 = 49.",wrong:[24,9,14]},
-  {q:"√16",a:4,hint:"4 · 4 = 16.",wrong:[8,6,32]},
-  {q:"√81",a:9,hint:"9 · 9 = 81.",wrong:[18,8,40]},
-  {q:"√(9/16)",a:"3/4",hint:"√9 / √16 = 3/4.",wrong:["9/16","3/8","4/3"]},
-  {q:"√0,25",a:"0,5",hint:"0,5 · 0,5 = 0,25.",wrong:["0,05","0,125",5]}]},
-{name:"Тождества",tag:"Уровень 2 · формулы сокращённого умножения",tasks:[
-  {q:"3² − 2²",a:5,hint:"Разность квадратов: (3 − 2)(3 + 2) = 5, или 9 − 4 = 5.",wrong:[1,13,0]},
-  {q:"(5 − 1)(5 + 1)",a:24,hint:"Это 5² − 1² = 25 − 1 = 24.",wrong:[9,25,11]},
-  {q:"11²",a:121,hint:"(10 + 1)² = 100 + 20 + 1 = 121.",wrong:[22,111,101]},
-  {q:"6² + 8²",a:100,hint:"36 + 64 = 100.",wrong:[196,48,14]},
-  {q:"(2 + 3)²",a:25,hint:"5² = 25. Не путай с 2² + 3² = 13.",wrong:[13,10,7]}]},
-{name:"Квадратные",tag:"Уровень 3 · квадратные уравнения",tasks:[
-  {t:"x² = 36. Укажи положительный корень.",a:6,hint:"x = 6 или x = −6; положительный — 6.",wrong:[18,-6,12]},
-  {t:"x² − 5x + 6 = 0. Укажи меньший корень.",a:2,hint:"(x − 2)(x − 3) = 0, корни 2 и 3, меньший — 2.",wrong:[3,5,6]},
-  {t:"x² − 9 = 0. Укажи положительный корень.",a:3,hint:"x² = 9, x = 3 или x = −3.",wrong:[9,-3,4.5]},
-  {t:"x² − 5x = 0. Укажи ненулевой корень.",a:5,hint:"x(x − 5) = 0, корни 0 и 5.",wrong:[0,-5,25]},
-  {t:"По теореме Виета сумма корней x² − 7x + 10 = 0?",a:7,hint:"Сумма корней равна коэффициенту 7 (с плюсом).",wrong:[10,-7,3]}]},
-{name:"Пифагор",tag:"Уровень 4 · теорема Пифагора",tasks:[
-  {t:"Катеты 3 и 4. Найди гипотенузу.",a:5,hint:"3² + 4² = 9 + 16 = 25, √25 = 5.",wrong:[7,12,1]},
-  {t:"Гипотенуза 13, катет 5. Найди второй катет.",a:12,hint:"13² − 5² = 169 − 25 = 144, √144 = 12.",wrong:[8,18,65]},
-  {t:"Катеты 6 и 8. Найди гипотенузу.",a:10,hint:"Это удвоенный треугольник 3-4-5.",wrong:[14,48,2]},
-  {q:"√(5² + 12²)",a:13,hint:"25 + 144 = 169, √169 = 13.",wrong:[17,7,30]},
-  {t:"Площадь квадрата 49. Найди сторону.",a:7,hint:"Сторона — это √49 = 7.",wrong:[24,14,9]}]},
-{name:"Задачи",tag:"Уровень 5 · задачи 8 класса",tasks:[
-  {t:"Дискриминант x² − 6x + 5 = 0 равен?",a:16,hint:"D = 36 − 20 = 16.",wrong:[11,26,1]},
-  {t:"Произведение корней x² − 3x + 2 = 0?",a:2,hint:"По Виету произведение равно свободному члену 2.",wrong:[-2,3,1]},
-  {t:"Найди √64.",a:8,hint:"8 · 8 = 64.",wrong:[32,16,4]},
-  {t:"Катет 9, гипотенуза 15. Второй катет?",a:12,hint:"15² − 9² = 225 − 81 = 144, √144 = 12.",wrong:[6,24,135]},
-  {t:"(x − 4)(x + 4) при x = 6.",a:20,hint:"Это x² − 16 = 36 − 16 = 20.",wrong:[10,2,24]}]}
-],
-9:[
-{name:"Системы",tag:"Уровень 1 · системы уравнений",tasks:[
-  {t:"x + y = 10, x − y = 2. Найди x.",a:6,hint:"Сложи уравнения: 2x = 12, x = 6.",wrong:[8,4,12]},
-  {t:"x + y = 10, x − y = 2. Найди y.",a:4,hint:"Из x = 6: 6 + y = 10, y = 4.",wrong:[6,8,12]},
-  {t:"2x + y = 11, y = 3. Найди x.",a:4,hint:"2x + 3 = 11, 2x = 8, x = 4.",wrong:[7,14,8]},
-  {t:"x + 2y = 8, x = 2. Найди y.",a:3,hint:"2 + 2y = 8, 2y = 6, y = 3.",wrong:[6,4,10]},
-  {t:"3x − y = 7, y = 2. Найди x.",a:3,hint:"3x − 2 = 7, 3x = 9, x = 3.",wrong:[5,9,1]}]},
-{name:"Арифм. прогр.",tag:"Уровень 2 · арифметическая прогрессия",tasks:[
-  {t:"a₁ = 3, d = 2. Найди a₅.",a:11,hint:"a₅ = 3 + 2 · 4 = 11.",wrong:[13,10,5]},
-  {t:"Ряд 5, 8, 11, 14, … Найди 6-й член.",a:20,hint:"d = 3, a₆ = 5 + 3 · 5 = 20.",wrong:[17,23,18]},
-  {t:"a₁ = 10, a₂ = 7. Найди a₄.",a:1,hint:"d = −3, a₄ = 10 + 3 · (−3) = 1.",wrong:[4,13,-2]},
-  {t:"Сумма первых 5 членов: a₁ = 2, d = 2.",a:30,hint:"S₅ = (2 · 2 + 2 · 4) · 5 / 2 = 30, или 2+4+6+8+10.",wrong:[10,20,32]},
-  {t:"Сколько членов от 1 до 21 с шагом 4? (1, 5, …, 21)",a:6,hint:"n = (21 − 1)/4 + 1 = 6.",wrong:[5,7,20]}]},
-{name:"Геом. прогр.",tag:"Уровень 3 · геометрическая прогрессия",tasks:[
-  {t:"b₁ = 2, q = 3. Найди b₄.",a:54,hint:"b₄ = 2 · 3³ = 2 · 27 = 54.",wrong:[18,24,8]},
-  {t:"Ряд 3, 6, 12, … Найди 5-й член.",a:48,hint:"q = 2, b₅ = 3 · 2⁴ = 48.",wrong:[24,36,15]},
-  {t:"b₁ = 81, q = 1/3. Найди b₃.",a:9,hint:"81 · (1/3) · (1/3) = 9.",wrong:[27,3,24]},
-  {t:"Произведение первых двух членов: 2, 6, 18, …",a:12,hint:"2 · 6 = 12.",wrong:[8,36,9]},
-  {t:"q = −2, b₁ = 5. Найди b₃.",a:20,hint:"b₃ = 5 · (−2)² = 5 · 4 = 20.",wrong:[-20,-10,10]}]},
-{name:"Виет",tag:"Уровень 4 · квадратные и Виет",tasks:[
-  {t:"Сумма корней x² − 8x + 15 = 0?",a:8,hint:"По Виету сумма равна 8.",wrong:[15,-8,7]},
-  {t:"Произведение корней x² − 8x + 15 = 0?",a:15,hint:"По Виету произведение равно 15.",wrong:[8,-15,7]},
-  {t:"x² − 4x − 5 = 0. Укажи положительный корень.",a:5,hint:"(x − 5)(x + 1) = 0, корни 5 и −1.",wrong:[-1,4,9]},
-  {t:"Дискриминант x² + 2x − 8 = 0?",a:36,hint:"D = 4 + 32 = 36.",wrong:[12,-12,4]},
-  {t:"Корни 2 и 3. Свободный член x² − 5x + c = 0?",a:6,hint:"Произведение корней c = 2 · 3 = 6.",wrong:[5,-6,1]}]},
-{name:"Задачи",tag:"Уровень 5 · задачи 9 класса",tasks:[
-  {t:"Сумма S₁₀ арифметической прогрессии 1, 3, 5, …?",a:100,hint:"Это 10 нечётных чисел: 10² = 100.",wrong:[19,55,45]},
-  {t:"Система: y = 2x, x + y = 9. Найди x.",a:3,hint:"x + 2x = 9, 3x = 9, x = 3.",wrong:[6,4.5,7]},
-  {t:"b₁ = 1, q = 2. Сумма первых 4 членов?",a:15,hint:"1 + 2 + 4 + 8 = 15.",wrong:[16,8,7]},
-  {t:"Среднее арифметическое 4 и 10?",a:7,hint:"(4 + 10) / 2 = 7.",wrong:[6,14,40]},
-  {t:"n-й член aₙ = 3n + 1. Найди a₁₀.",a:31,hint:"3 · 10 + 1 = 31.",wrong:[28,13,30]}]}
-],
-10:[
-{name:"Степени",tag:"Уровень 1 · степени и корни",tasks:[
-  {q:"8^{2/3}",a:4,hint:"³√8 = 2, 2² = 4.",wrong:[16,2,21.333333333333332]},
-  {q:"27^{1/3}",a:3,hint:"Кубический корень из 27 — 3.",wrong:[9,13.5,0.3333333333333333]},
-  {q:"16^{3/4}",a:8,hint:"⁴√16 = 2, 2³ = 8.",wrong:[12,4,64]},
-  {q:"4^{−1}",a:"1/4",hint:"Отрицательная степень — это обратное число: 1/4.",wrong:[4,-4,"1/2"]},
-  {q:"√[4]{81}",a:3,hint:"3⁴ = 81.",wrong:[9,20.25,4]}]},
-{name:"Логарифмы",tag:"Уровень 2 · логарифмы",tasks:[
-  {q:"log₂ 8",a:3,hint:"2³ = 8, значит логарифм равен 3.",wrong:[4,16,2]},
-  {q:"log₁₀ 100",a:2,hint:"10² = 100.",wrong:[10,50,1]},
-  {q:"log₃ 9",a:2,hint:"3² = 9.",wrong:[3,6,1]},
-  {q:"log₅ 1",a:0,hint:"Любой логарифм единицы равен 0.",wrong:[1,5,"1/5"]},
-  {q:"log₂ (1/4)",a:-2,hint:"2^{−2} = 1/4.",wrong:[2,-4,"1/2"]}]},
-{name:"Тригонометрия",tag:"Уровень 3 · табличные значения",tasks:[
-  {q:"sin 30°",a:"1/2",hint:"Синус 30 градусов равен 1/2.",wrong:["√3/2",0,1]},
-  {q:"cos 0°",a:1,hint:"Косинус нуля равен 1.",wrong:[0,"1/2","√2/2"]},
-  {q:"tan 45°",a:1,hint:"Тангенс 45 градусов равен 1.",wrong:[0,"√3","1/2"]},
-  {q:"sin 90°",a:1,hint:"Синус 90 градусов равен 1.",wrong:[0,"1/2","√3/2"]},
-  {q:"cos 60°",a:"1/2",hint:"Косинус 60 градусов равен 1/2.",wrong:["√3/2",0,1]}]},
-{name:"Формулы",tag:"Уровень 4 · простые тождества",tasks:[
-  {q:"sin² 30° + cos² 30°",a:1,hint:"Основное тождество: sin² + cos² = 1.",wrong:["1/2",0,2]},
-  {q:"2 sin 30°",a:1,hint:"2 · (1/2) = 1.",wrong:["1/2",2,0]},
-  {q:"log₂ 2 + log₂ 4",a:3,hint:"1 + 2 = 3, или log₂ 8 = 3.",wrong:[6,4,8]},
-  {q:"cos 90°",a:0,hint:"Косинус 90 градусов равен 0.",wrong:[1,"1/2",-1]},
-  {q:"(√8)²",a:8,hint:"Квадрат корня возвращает число (для неотрицательных).",wrong:[4,16,2]}]},
-{name:"Задачи",tag:"Уровень 5 · задачи 10 класса",tasks:[
-  {t:"2ˣ = 8. Найди x.",a:3,hint:"8 = 2³, значит x = 3.",wrong:[4,6,16]},
-  {t:"log₂ x = 4. Найди x.",a:16,hint:"x = 2⁴ = 16.",wrong:[8,2,6]},
-  {t:"sin 30° · 10",a:5,hint:"(1/2) · 10 = 5.",wrong:[30,10,"5√3"]},
-  {t:"log₁₀ 1000",a:3,hint:"10³ = 1000.",wrong:[100,2,4]},
-  {t:"tg 0°",a:0,hint:"Тангенс нуля равен 0.",wrong:[1,"не существ.",45]}]}
-],
-11:[
-{name:"Производная",tag:"Уровень 1 · производная в точке",tasks:[
-  {t:"(x²)′ при x = 3",a:6,hint:"Производная 2x, при x = 3 это 6.",wrong:[9,3,2]},
-  {t:"(5x)′ ",a:5,hint:"Производная kx равна k.",wrong:[0,1,10]},
-  {t:"Производная константы 7?",a:0,hint:"Производная постоянной равна 0.",wrong:[7,1,49]},
-  {t:"(x³)′ при x = 1",a:3,hint:"Производная 3x², при x = 1 это 3.",wrong:[1,2,6]},
-  {t:"(4x²)′ при x = 2",a:16,hint:"Производная 8x, при x = 2 это 16.",wrong:[8,4,32]}]},
-{name:"Касательная",tag:"Уровень 2 · касательная и скорость",tasks:[
-  {t:"f(x)=x², угловой коэффициент касательной при x=1?",a:2,hint:"f′(x)=2x, f′(1)=2.",wrong:[1,0,4]},
-  {t:"Путь s=5t. Скорость (s′)?",a:5,hint:"Производная 5t равна 5.",wrong:[0,"5t",10]},
-  {t:"f(x)=x³ − x, f′(1)?",a:2,hint:"f′=3x²−1, f′(1)=3−1=2.",wrong:[0,1,3]},
-  {t:"f(x)=3, f′(10)?",a:0,hint:"Горизонтальная прямая, производная 0.",wrong:[3,10,1]},
-  {t:"(2x+1)′",a:2,hint:"Производная линейной функции — коэффициент при x.",wrong:[1,3,0]}]},
-{name:"Показательные",tag:"Уровень 3 · показательные и логарифмы",tasks:[
-  {t:"2ˣ = 32. Найди x.",a:5,hint:"32 = 2⁵.",wrong:[16,6,4]},
-  {t:"log₃ 27",a:3,hint:"3³ = 27.",wrong:[9,24,1]},
-  {t:"e⁰",a:1,hint:"Любое ненулевое число в степени 0 равно 1.",wrong:[0,"e",-1]},
-  {t:"ln e³",a:3,hint:"ln eᵏ = k.",wrong:["e",1,0]},
-  {t:"10^{log₁₀ 7}",a:7,hint:"Показательная и логарифм по одному основанию взаимно обратны.",wrong:[10,1,70]}]},
-{name:"Тригонометрия",tag:"Уровень 4 · тригонометрия",tasks:[
-  {q:"sin 0°",a:0,hint:"Синус нуля равен 0.",wrong:[1,"1/2",-1]},
-  {q:"cos 180°",a:-1,hint:"Косинус 180 градусов равен −1.",wrong:[1,0,"1/2"]},
-  {q:"tan 30° · √3",a:1,hint:"tg 30° = 1/√3, умножить на √3 — 1.",wrong:["√3",3,"1/3"]},
-  {q:"2 cos 60°",a:1,hint:"2 · (1/2) = 1.",wrong:["1/2",2,"√3"]},
-  {q:"sin 45° · √2",a:1,hint:"sin 45° = √2/2, умножить на √2 — 1.",wrong:["√2","1/2",2]}]},
-{name:"Задачи",tag:"Уровень 5 · задачи 11 класса",tasks:[
-  {t:"F(x)=x² — первообразная. F(3)−F(1)?",a:8,hint:"9 − 1 = 8.",wrong:[2,4,6]},
-  {t:"∫ 2 dx от 0 до 4 (числом)",a:8,hint:"Первообразная 2x, 8 − 0 = 8.",wrong:[2,4,6]},
-  {t:"f(x)=x², f′(−2)?",a:-4,hint:"2x при x = −2 равно −4.",wrong:[4,-2,0]},
-  {t:"Наименьший период sin x в градусах?",a:360,hint:"Период синуса — 360° (или 2π).",wrong:[180,90,1]},
-  {t:"log₂ 16 + log₂ (1/2)",a:3,hint:"4 + (−1) = 3.",wrong:[5,8,4]}]}
-]
-};
-
-const GRADE=readGrade();
-let LEVELS=BANKS[GRADE]||BANKS[6];
-/*MG-BEGIN генератор примеров: MG.make(тема, уровень 0..2) -> {q, a, topic} */
-const MG=(function(){
-  const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)];
-  const LIM={add:[10,50,500],sub:[10,50,500],mulT:[5,10,12]};
-  const F={
-    add:l=>{const m=LIM.add[l],x=R(1,m),y=R(1,m);return{q:x+' + '+y,a:x+y}},
-    sub:l=>{const m=LIM.sub[l]*2,x=R(2,m),y=R(1,x-1);return{q:x+' − '+y,a:x-y}},
-    mul:l=>{const t=LIM.mulT[l],x=R(2,t),y=l==2?R(3,25):R(2,t);return{q:x+' · '+y,a:x*y}},
-    div:l=>{const t=LIM.mulT[l],y=R(2,t),a=l==2?R(3,25):R(2,t);return{q:(a*y)+' : '+y,a:a}}};
-  function make(topic,level){const t=topic=='mix'?pick(['add','sub','mul','div']):topic;const p=F[t](level|0);p.topic=t;return p}
-  function wrong(a){const set=new Set([a]),sp=Math.max(3,Math.round(a*.2));let g=0;while(set.size<4&&g++<300){let c=a+R(-sp,sp);if(Math.random()<.25)c=a+pick([10,-10,1,-1]);if(c>=0)set.add(c)}return[...set].slice(1)}
-  return{make,wrong};
-})();
-/*MG-END*/
-const HINT={add:'Сложи сначала десятки, потом единицы.',sub:'Проверь сложением: ответ + вычитаемое = уменьшаемое.',mul:'Вспомни таблицу или разбей: 7 · 14 = 7 · 10 + 7 · 4.',div:'Какое число умножить на делитель, чтобы получить делимое?'};
-const TOPICS=[['grade','По программе класса'],['add','Сложение'],['sub','Вычитание'],['mul','Умножение'],['div','Деление'],['mix','Смешанное']];
-const TNAME={add:'Сложение',sub:'Вычитание',mul:'Умножение',div:'Деление',mix:'Смешанное'};
-const DIFFS=['Лёгкий','Средний','Сложный'];
-let topic='grade',diff=1;try{const m=JSON.parse(localStorage.getItem('knight-menu')||'{}');if(TOPICS.some(t=>t[0]===m.topic))topic=m.topic;if(m.diff>=0&&m.diff<=2)diff=m.diff}catch(e){}
-function genLevels(){
-  if(topic==='grade'){const g=Math.max(0,Math.min(11,GRADE+diff-1));return BANKS[g]||BANKS[6]}
-  return ['Разминка','Разгон','Поле боя','Турнир','Финал'].map((n,i)=>{const lvl=Math.min(2,diff+(i>=3?1:0));
-    return{name:n,tag:'Уровень '+(i+1)+' · '+TNAME[topic].toLowerCase(),tasks:Array.from({length:5},()=>{const p=MG.make(topic,lvl);return{q:p.q,a:p.a,hint:HINT[p.topic],wrong:MG.wrong(p.a)}})}})}
-let streak=0,bestStreak=0;
-
-let lv=0,ti=0,pos=[2,2],gems=0,shownHint=false,trail=new Set(),busy=false,opts={};
-const fresh=i=>LEVELS[i].tasks.map(()=>({tries:0,first:null,hint:false}));
-let stats=LEVELS.map((_,i)=>fresh(i));
-
-const moves=([r,c])=>[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]].map(([a,b])=>[r+a,c+b]).filter(([x,y])=>x>=0&&y>=0&&x<N&&y<N);
-const key=p=>p[0]+','+p[1];
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function choices(t){
-  const s=[];
-  const add=v=>{if(v==null||s.some(x=>sameAns(x,v)))return;s.push(v)};
-  add(t.a);
-  (t.wrong||[]).forEach(add);
-  if(typeof t.a==='number'){
-    [1,-1,10,2,-10,-(t.a)].forEach(d=>{
-      const n=t.a+d;
-      if(Number.isFinite(n))add(n);
-    });
-  }
-  return s.slice(0,4);
-}
-
-function placeOptions(){const t=LEVELS[lv].tasks[ti];const legal=shuffle(moves(pos));
-  const ranked=legal.slice().sort((a,b)=>moves(b).length-moves(a).length);const good=ranked.slice(0,Math.max(1,Math.ceil(ranked.length/2)));const right=good[Math.floor(Math.random()*good.length)];
-  const rest=legal.filter(p=>p!==right);opts={};opts[key(right)]=t.a;choices(t).filter(n=>!sameAns(n,t.a)).forEach((n,i)=>{if(rest[i])opts[key(rest[i])]=n})}
-
-function placeKnight(){const k=$('knight');k.style.transform=`translate(${pos[1]*100}%,${pos[0]*100}%)`}
-function setProgress(){$('progress').textContent='Уровень '+(lv+1)+' / '+LEVELS.length+' · задание '+(ti+1)+' / '+LEVELS[lv].tasks.length}
-
-function drawBoard(wrongKey){const b=$('board');b.replaceChildren();
-  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const k=r+','+c;const s=el('button','sq '+((r+c)%2?'d':'l'));s.type='button';s.dataset.k=k;
-    if(trail.has(k)&&key(pos)!==k)s.append(svgUse('star','trail'));
-    if(k in opts){s.classList.add('opt');const coin=el('span','coin',fmtAns(opts[k]));coin.style.animationDelay=(Math.random()*.15).toFixed(2)+'s, '+(Math.random()*2).toFixed(2)+'s';s.append(coin);s.setAttribute('aria-label','Ответ '+fmtAns(opts[k]));s.onclick=()=>pick(k,s)}
-    else if(k===wrongKey){s.classList.add('wrong');s.append(el('span','coin','✕'));s.tabIndex=-1}
-    else{s.tabIndex=-1;s.setAttribute('aria-hidden','true')}
-    b.append(s)}
-  placeKnight()}
-
-function drawCard(){const L=LEVELS[lv],t=L.tasks[ti],c=$('card');c.replaceChildren();
-  setProgress();
-  c.append(el('p','rules-line','Конь ходит буквой «Г»: две клетки прямо и одну вбок. Прыгай на верный ответ.'));
-  const pr=el('div','prog');L.tasks.forEach((_,i)=>pr.append(el('i',i<ti?'on':i===ti?'cur':'')));c.append(pr);
-  c.append(el('div','tag',L.tag+' · '+(ti+1)+' из '+L.tasks.length));
-  if(t.q){const q=el('p','q',t.q+' = ');q.append(el('span','qm','?'));c.append(q)}
-  if(t.t)c.append(el('p','q text',t.t));
-  const m=el('div','msg');m.id='msg';c.append(m);
-  const h=el('div','hint',t.hint);h.id='hint';h.hidden=!shownHint;c.append(h);
-  const row=el('div','row');const hb=el('button','btn','Подсказка');hb.type='button';hb.id='hb';hb.onclick=()=>{shownHint=true;stats[lv][ti].hint=true;$('hint').hidden=false;hb.disabled=true;report()};hb.disabled=shownHint;row.append(hb);c.append(row)}
-
-let ac=null,muted=true;try{muted=localStorage.getItem('mg-sound')!=='1'}catch(e){}function audio(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}}
-addEventListener('pointerdown',audio);addEventListener('keydown',audio);
-function tone(f,d,type='triangle',v=.13,delay=0){if(!ac||muted)return;v*=2.2;const t0=ac.currentTime+delay;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g).connect(ac.destination);o.start(t0);o.stop(t0+d)}
-const sOk=()=>{tone(523,.15);tone(659,.15,'triangle',.13,.08);tone(988,.3,'triangle',.12,.16)};
-const sBad=()=>{tone(180,.25,'sawtooth',.06);tone(140,.3,'sawtooth',.05,.08)};
-const sJump=()=>{if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(300,ac.currentTime);o.frequency.exponentialRampToValueAtTime(900,ac.currentTime+.25);g.gain.setValueAtTime(.18,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.3);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.3)};
-const sWin=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.35,'triangle',.12,i*.12));
-
-const fx=$('fx'),fctx=fx.getContext('2d');let parts=[];
-const DPR=Math.min(devicePixelRatio,1.5),SKY_DPR=1; // фон-небо декоративный: без ретины
-function sizeFx(){fx.width=innerWidth*DPR;fx.height=innerHeight*DPR}
-function burst(x,y,n=34,colors=['#ffd866','#fff3b8','#f0a821','#5be39a','#7fb4ff']){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=2+Math.random()*6;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-3,life:1,r:3+Math.random()*4,c:colors[i%colors.length],star:Math.random()<.4,rot:Math.random()*6})}if(!loopOn)loop()}
-let loopOn=false;function loop(){loopOn=true;const d=DPR;fctx.clearRect(0,0,fx.width,fx.height);parts=parts.filter(p=>p.life>0);
-  parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.22;p.vx*=.98;p.life-=.016;p.rot+=.15;fctx.globalAlpha=Math.max(0,p.life);fctx.fillStyle=p.c;fctx.save();fctx.translate(p.x*d,p.y*d);fctx.rotate(p.rot);
-    if(p.star){fctx.beginPath();for(let k=0;k<10;k++){const rr=(k%2?p.r*.45:p.r)*d;fctx.lineTo(Math.cos(k*Math.PI/5)*rr,Math.sin(k*Math.PI/5)*rr)}fctx.fill()}else fctx.fillRect(-p.r*d/2,-p.r*d/2,p.r*d,p.r*d*.6);fctx.restore()});
-  fctx.globalAlpha=1;if(parts.length)requestAnimationFrame(loop);else loopOn=false}
-function confetti(){for(let i=0;i<6;i++)setTimeout(()=>burst(innerWidth*(.15+Math.random()*.7),innerHeight*(.2+Math.random()*.3),40),i*140)}
-
-const sky=$('sky'),sctx=sky.getContext('2d');let stars=[],skyOn=false;
-let skyGrad=null;function sizeSky(){sky.width=innerWidth*SKY_DPR;sky.height=innerHeight*SKY_DPR;skyGrad=sctx.createRadialGradient(sky.width*.5,-sky.height*.1,0,sky.width*.5,sky.height*.3,sky.height*1.1);skyGrad.addColorStop(0,'#24407a');skyGrad.addColorStop(1,'#0b1426');stars=Array.from({length:120},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.4+.3,p:Math.random()*6}))}
-function drawSky(t){if(document.hidden||paused){skyOn=false;return}skyOn=true;const w=sky.width,h=sky.height;sctx.fillStyle=skyGrad;sctx.fillRect(0,0,w,h);
-  stars.forEach(s=>{sctx.globalAlpha=.35+.45*Math.sin(t/900+s.p);sctx.fillStyle='#dfe9ff';sctx.beginPath();sctx.arc(s.x*w,s.y*h,s.r*SKY_DPR,0,7);sctx.fill()});sctx.globalAlpha=1;
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(drawSky)}
-
-function jumpTo(target,done){const k=$('knight'),svg=k.querySelector('svg');k.classList.remove('idle');
-  const from=[pos[1]*100,pos[0]*100],to=[target[1]*100,target[0]*100];sJump();
-  if(!k.animate){pos=target;placeKnight();done();return}
-  const frames=[];for(let i=0;i<=10;i++){const t=i/10,x=from[0]+(to[0]-from[0])*t,y=from[1]+(to[1]-from[1])*t-Math.sin(Math.PI*t)*60;frames.push({transform:`translate(${x}%,${y}%)`})}
-  const a=k.animate(frames,{duration:520,easing:'ease-in-out'});svg.animate([{transform:'scale(1)'},{transform:'scale(1.25) rotate(-10deg)'},{transform:'scale(.92,1.1)'},{transform:'scale(1)'}],{duration:520});
-  a.onfinish=()=>{pos=target;placeKnight();k.classList.add('idle');done()}}
-
-function pick(k,s){if(busy)return;const t=LEVELS[lv].tasks[ti],st=stats[lv][ti];st.tries++;
-  if(sameAns(opts[k],t.a)){if(st.first===null)st.first=st.tries===1;busy=true;sOk();
-    const m=$('msg');m.className='msg ok';m.textContent=st.tries===1?['Точно!','Отлично!','Супер ход!','В точку!'][Math.floor(Math.random()*4)]:'Есть! Получилось.';
-    const r=s.getBoundingClientRect();const target=k.split(',').map(Number);const from=key(pos);opts={};
-    [...$('board').children].forEach(x=>{if(x!==s){const c=x.querySelector('.coin');if(c&&!x.classList.contains('wrong'))c.style.opacity='.25'}});
-    if(st.tries===1){streak++;bestStreak=Math.max(bestStreak,streak)}const mult=Math.min(4,1+Math.floor(streak/3)),pts=(st.tries===1?2:1)*mult;showStreak(true);
-    jumpTo(target,()=>{trail.add(from);burst(r.left+r.width/2,r.top+r.height/2,streak>=5?70:34);floatText(r.left+r.width/2,r.top,'+'+pts+(mult>1?' ×'+mult:''));gems+=pts;$('gems').textContent=gems;const sc=$('score');sc.classList.remove('bump');void sc.offsetWidth;sc.classList.add('bump');drawBoard();setTimeout(()=>{busy=false;next()},380)});
-    report()}
-  else{if(st.first===null)st.first=false;streak=0;showStreak(false);sBad();const m=$('msg');m.className='msg bad';m.textContent=fmtAns(opts[k])+' — не подходит. Попробуй ещё'+(shownHint?'.':' или возьми подсказку.');delete opts[k];drawBoard(k);
-    if(st.tries>=2&&!shownHint){shownHint=true;st.hint=true;$('hint').hidden=false;$('hb').disabled=true}report()}}
-
-function next(){shownHint=false;ti++;if(ti>=LEVELS[lv].tasks.length){levelDone();return}placeOptions();drawCard();drawBoard()}
-const starCount=i=>{const s=stats[i],f=s.filter(x=>x.first).length;return f>=5?3:f>=3?2:f>=1?1:0};
-
-function levelDone(){const s=stats[lv],first=s.filter(x=>x.first).length,n=starCount(lv);drawLevels();report();sWin();confetti();if(lv===LEVELS.length-1)try{window.__rtsComplete&&window.__rtsComplete({score:n})}catch(e){}
-  const ov=el('div','overlay');const m=el('div','modal');const last=lv===LEVELS.length-1;
-  m.append(svgUse('knightIcon','hero'),el('h2',null,last?'Ты прошёл всё!':'Уровень пройден!'));
-  const bs=el('div','bigstars');for(let i=0;i<3;i++)bs.append(svgUse('star',i<n?'on':'off'));m.append(bs);
-  m.append(el('p',null,'С первой попытки: '+first+' из '+s.length+'. Очков: '+gems+'. Лучшая серия: '+bestStreak+'.'+(last?' Все 5 уровней закрыты.':'')));
-  const row=el('div','row');row.style.justifyContent='center';
-  if(!last){const b=el('button','btn main','Дальше: '+LEVELS[lv+1].name);b.type='button';b.onclick=()=>{ov.remove();go(lv+1)};row.append(b)}
-  else{const all=el('button','btn main','Играть сначала');all.type='button';all.onclick=()=>{ov.remove();if(topic!=='grade')LEVELS=genLevels();LEVELS.forEach((_,i)=>stats[i]=fresh(i));gems=0;$('gems').textContent=0;trail=new Set();go(0,true)};row.append(all)}
-  const again=el('button','btn','Ещё раз этот уровень');again.type='button';again.onclick=()=>{ov.remove();if(topic!=='grade'){const L=genLevels();LEVELS[lv]=L[lv]}go(lv,true)};row.append(again);m.append(row);ov.append(m);document.body.append(ov);(row.querySelector('.main')||again).focus()}
-
-function go(n,reset){lv=n;ti=0;shownHint=false;if(reset)stats[lv]=fresh(lv);placeOptions();drawLevels();drawCard();drawBoard();report()}
-
-function drawLevels(){const nav=$('levels');nav.replaceChildren();LEVELS.forEach((L,i)=>{const b=el('button','lv');b.type='button';b.append(el('b',null,String(i+1)),document.createTextNode(L.name));
-  if(stats[i].every(x=>x.first!==null)){b.append(el('span','stars','★'.repeat(starCount(i))+'☆'.repeat(3-starCount(i))))}
-  b.setAttribute('aria-current',String(i===lv));b.onclick=()=>go(i);nav.append(b)})}
-
-function report(){const box=$('report');if(!box)return;box.replaceChildren();const tb=el('table');const h=el('tr');['Линия','С первого раза','С подсказкой','Вывод'].forEach(x=>h.append(el('th',null,x)));tb.append(h);
-  LEVELS.forEach((L,i)=>{const done=stats[i].filter(x=>x.first!==null);const f=done.filter(x=>x.first).length,hi=done.filter(x=>x.hint).length;const tr=el('tr');
-    let v='—',cls='';if(done.length){const r=f/done.length;if(r>=.8){v='уверенно';cls='st-ok'}else if(r>=.5){v='с подсказкой';cls='st-mid'}else{v='нужно учить';cls='st-bad'}}
-    tr.append(el('td',null,L.name),el('td',null,done.length?f+' из '+done.length:'—'),el('td',null,done.length?String(hi):'—'),el('td',cls,v));tb.append(tr)});
-  box.append(tb);const miss=[];LEVELS.forEach((L,i)=>L.tasks.forEach((t,j)=>{if(stats[i][j].first===false)miss.push(taskLabel(t)+' → '+fmtAns(t.a))}));
-  if(miss.length)box.append(el('p',null,'Ошибался в: '+miss.join('; ')))}
-
-addEventListener('resize',()=>{sizeFx();sizeSky()});sizeFx();sizeSky();requestAnimationFrame(drawSky);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!skyOn)requestAnimationFrame(drawSky)});
-placeOptions();drawLevels();drawCard();drawBoard();report();
-function floatText(x,y,t){const f=el('div','float',t);f.style.left=(x-40)+'px';f.style.top=(y-10)+'px';document.body.append(f);setTimeout(()=>f.remove(),1000)}
-function showStreak(up){const e=$('streak');e.textContent='🔥 серия '+streak+(streak>=3?' · ×'+Math.min(4,1+Math.floor(streak/3)):'');e.classList.toggle('on',streak>0);if(up&&streak>1){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}}
-// пауза (P / Esc): останавливает анимации, меню
-let paused=false,pauseOv=null;const startOv=$('start');
-function setPause(p){if(p&&!pauseOv&&!startOv.isConnected&&!document.querySelector('.overlay')){paused=true;document.body.classList.add('paused');pauseOv=el('div','overlay');const m=el('div','modal');m.append(svgUse('knightIcon','hero'),el('h2',null,'Пауза'));const row=el('div','row');row.style.justifyContent='center';
-    const b1=el('button','btn main huge','Продолжить ▶');b1.type='button';b1.onclick=()=>setPause(false);const b2=el('button','btn','Меню');b2.type='button';b2.onclick=()=>{setPause(false);showMenu()};row.append(b1,b2);m.append(row);pauseOv.append(m);document.body.append(pauseOv);b1.focus()}
-  else if(!p&&pauseOv){pauseOv.remove();pauseOv=null;paused=false;document.body.classList.remove('paused');if(!skyOn)requestAnimationFrame(drawSky)}}
-$('pauseBtn').onclick=()=>setPause(!pauseOv);
-addEventListener('keydown',e=>{if(/^(p|P|з|З|Escape)$/.test(e.key)&&!startOv.isConnected){e.preventDefault();setPause(!pauseOv)}});
-function chips(box,items,getv,setv){box.replaceChildren();items.forEach(([v,t])=>{const b=el('button','chip',t);b.type='button';b.setAttribute('aria-pressed',String(getv()===v));b.onclick=()=>{setv(v);chips(box,items,getv,setv)};box.append(b)})}
-function showMenu(){document.querySelectorAll('.overlay').forEach(o=>o.remove());document.body.append(startOv);
-  chips($('topicChips'),TOPICS.map(([k,t])=>[k,k==='grade'?t+' ('+(GRADE===0?'дошк.':GRADE+' кл.')+')':t]),()=>topic,v=>topic=v);chips($('diffChips'),DIFFS.map((t,i)=>[i,t]),()=>diff,v=>diff=v);$('play').focus()}
-$('mute').textContent=muted?'🔇':'🔊';$('mute').setAttribute('aria-label',muted?'Включить звук':'Выключить звук');
-$('mute').onclick=()=>{muted=!muted;try{localStorage.setItem('mg-sound',muted?'0':'1')}catch(e){}$('mute').textContent=muted?'🔇':'🔊';$('mute').setAttribute('aria-label',muted?'Включить звук':'Выключить звук');if(!muted)sOk()};
-$('play').onclick=()=>{audio();try{localStorage.setItem('knight-menu',JSON.stringify({topic,diff}))}catch(e){}startOv.remove();
-  LEVELS=genLevels();stats=LEVELS.map((_,i)=>fresh(i));gems=0;$('gems').textContent=0;streak=0;bestStreak=0;showStreak(false);trail=new Set();go(0,true);sOk();const r=$('boardBox').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,50)};
-showMenu();
-})();
-</script>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script src="js/banks.js"></script>
+<script src="js/math.js"></script>
+<script src="js/game.js"></script>
 <script>if(location.pathname.indexOf('/games/')===0)document.write('<script src="/games/rts-student-shell.js"><\/script><script src="/games/rts-embed.js" data-game="knight-math"><\/script>')</script>
 </body>
 </html>

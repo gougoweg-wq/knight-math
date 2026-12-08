@@ -1,0 +1,9 @@
+{
+  "id": "knight-math",
+  "title_ru": "Ход конём",
+  "title_en": "Knight Moves",
+  "topics": ["grade", "add", "sub", "mul", "div", "mixed", "fractions", "percent", "equations"],
+  "difficulties": ["easy", "medium", "hard"],
+  "thumbnail": "thumb.webp",
+  "entry": "index.html"
+}
