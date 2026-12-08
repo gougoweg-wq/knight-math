@@ -6,7 +6,7 @@
 <title>Ход конём</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Nunito:wght@600;800;900&display=swap">
-<link rel="stylesheet" href="/games/rts-student-shell.css">
+<script>/* RTS-платформа: оболочку грузим только внутри /games/ (на GitHub Pages её нет) */if(location.pathname.indexOf('/games/')===0)document.write('<link rel="stylesheet" href="/games/rts-student-shell.css">')</script>
 <style>
 /* Ночной шахматный клуб. Компактная вёрстка: игра целиком в кадр 1024×768 / 1280×800 (iframe ~70dvh). */
 :root{
@@ -19,6 +19,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden}
+body.paused .coin,body.paused .knight svg{animation-play-state:paused}
 body{background:var(--night);color:var(--fg);font:15px/1.35 var(--f-body);padding:0;display:flex;flex-direction:column}
 #sky,#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #sky{z-index:0}#fx{z-index:30}
@@ -38,8 +39,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
 .lv[aria-current="true"]{background:linear-gradient(#ffd866,#f0a821);color:#2a1a05;border-color:#ffe08a;box-shadow:0 2px 0 #9b5f08}
 .lv[aria-current="true"] b{color:#2a1a05;opacity:1}
 .lv .stars{color:var(--gold);letter-spacing:-1px;font-size:10px}
-.game{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,min(32vw,320px));gap:14px;align-items:stretch}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;overflow:auto;backdrop-filter:blur(8px);box-shadow:0 16px 40px rgba(0,0,0,.35)}
+.game{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,min(44vw,460px));gap:14px;align-items:center}
+.card{max-height:100%;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;overflow:auto;backdrop-filter:blur(8px);box-shadow:0 16px 40px rgba(0,0,0,.35)}
 .rules-line{margin:0;color:var(--muted);font-size:13px;font-weight:700}
 .prog{display:flex;gap:5px}
 .prog i{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.12)}
@@ -47,9 +48,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
 .prog i.cur{background:rgba(255,207,77,.45);animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.5}}
 .tag{font:900 11px var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
-.q{font:400 clamp(22px,3.4vw,36px)/1.15 var(--f-display);margin:0;text-shadow:0 3px 0 rgba(0,0,0,.4)}
+.q{font:400 clamp(28px,4vw,48px)/1.15 var(--f-display);margin:0;text-shadow:0 3px 0 rgba(0,0,0,.4)}
 .q .qm{color:var(--gold)}
-.q.text{font:800 clamp(16px,2.2vw,22px)/1.35 var(--f-body);text-shadow:none}
+.q.text{font:800 clamp(18px,2.4vw,26px)/1.35 var(--f-body);text-shadow:none}
 .hint{background:linear-gradient(135deg,#27427a,#1f3462);border:1px solid #3f64ad;border-radius:12px;padding:8px 10px;font-weight:700;font-size:14px;display:flex;gap:8px;align-items:flex-start}
 .hint::before{content:"💡";font-size:16px}
 .msg{min-height:24px;font:900 16px var(--f-body)}
@@ -62,7 +63,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
 .btn:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .stage{perspective:1000px;display:grid;place-items:center;min-height:0;padding:4px}
-.boardBox{position:relative;width:min(100%,32vh,300px);aspect-ratio:1;transform:rotateX(8deg);transform-style:preserve-3d;transition:transform .5s}
+.boardBox{position:relative;width:min(100%,50vh,430px);aspect-ratio:1;transform:rotateX(8deg);transform-style:preserve-3d;transition:transform .5s}
 .frame{position:absolute;inset:-12px;border-radius:16px;background:linear-gradient(145deg,#7a4a24,var(--frame1) 40%,var(--frame2));box-shadow:0 20px 40px rgba(0,0,0,.55),inset 0 2px 0 rgba(255,255,255,.18),inset 0 -5px 0 rgba(0,0,0,.35)}
 .board{position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr);border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35)}
 .sq{position:relative;border:0;padding:0;display:grid;place-items:center;min-width:0;min-height:0;cursor:default;background:var(--sqL)}
@@ -70,7 +71,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px;fl
 .sq.l{background-image:linear-gradient(135deg,rgba(255,255,255,.18),transparent 60%)}
 .sq.d{background-image:linear-gradient(135deg,rgba(255,255,255,.08),rgba(0,0,0,.08))}
 .sq.opt{cursor:pointer}
-.coin{position:relative;width:82%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:400 clamp(10px,1.7vh,16px)/1 var(--f-display);color:#3a2303;padding:2px;
+.coin{position:relative;width:82%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:400 clamp(13px,2.3vh,22px)/1 var(--f-display);color:#3a2303;padding:2px;
   background:radial-gradient(circle at 35% 30%,#fff3b8,#ffd25a 35%,#e39b17 75%,#a86408);box-shadow:0 3px 0 #7a4705,0 6px 10px rgba(0,0,0,.35),inset 0 -2px 0 rgba(0,0,0,.18);
   animation:pop .35s backwards,float 2.4s ease-in-out infinite;transition:transform .15s}
 .coin::after{content:"";position:absolute;inset:9%;border-radius:50%;border:1.5px dashed rgba(122,71,5,.35)}
@@ -105,6 +106,19 @@ th,td{text-align:left;padding:5px 4px;border-top:1px solid var(--line)}
 th{color:var(--muted);font-size:12px;border-top:0}
 .st-ok{color:var(--ok)}.st-mid{color:var(--gold)}.st-bad{color:var(--bad)}
 @media (max-width:700px){.game{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.boardBox{width:min(220px,36vh)}}
+/* MG: меню, пауза, серия */
+.mg-h{font:900 12px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);align-self:flex-start;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-self:stretch;justify-content:flex-start}
+.chip{font:900 16px var(--f-body);background:rgba(255,255,255,.07);color:var(--fg);border:2px solid var(--line);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer;transition:transform .1s}
+.chip:hover{transform:translateY(-2px)}
+.chip[aria-pressed="true"]{background:linear-gradient(#ffd866,#f0a821);color:#2a1a05;border-color:#ffe08a}
+.modal{width:min(560px,100%)}
+.modal .btn.main.huge{font:400 22px var(--f-display);min-height:58px;padding:0 36px}
+.streak{font:400 16px var(--f-display);color:var(--muted);opacity:.45;transition:opacity .2s}
+.streak.on{color:#ff9f43;opacity:1}
+.streak.pop{animation:bump .4s}
+.float{position:fixed;z-index:31;pointer-events:none;font:400 26px var(--f-display);color:var(--gold);text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.5);animation:floatUp 1s ease-out forwards}
+@keyframes floatUp{to{transform:translateY(-70px);opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -135,7 +149,9 @@ th{color:var(--muted);font-size:12px;border-top:0}
     <div class="logo"><svg aria-hidden="true"><use href="#knightIcon"/></svg>Ход конём</div>
     <div class="hud">
       <div class="pill" id="progress" aria-live="polite">Уровень 1 / 5 · задание 1 / 5</div>
-      <button class="btn" id="mute" type="button" aria-label="Выключить звук">🔊</button>
+      <div class="pill streak" id="streak" aria-live="polite">🔥 серия 0</div>
+      <button class="btn" id="pauseBtn" type="button" aria-label="Пауза (P)">⏸ Пауза</button>
+      <button class="btn" id="mute" type="button" aria-label="Включить звук">🔇</button>
       <div class="score" id="score" aria-live="polite"><svg class="star" aria-hidden="true"><use href="#star"/></svg><span id="gems">0</span></div>
     </div>
   </header>
@@ -160,8 +176,10 @@ th{color:var(--muted);font-size:12px;border-top:0}
     <svg class="hero" aria-hidden="true"><use href="#knightIcon"/></svg>
     <h2>Ход конём</h2>
     <p>Конь ходит буквой «Г»: две клетки прямо и одну вбок. Прыгай только на монету с верным ответом.</p>
-    <p id="startBlurb">5 уровней под класс ученика. Звёзды — за ответы с первой попытки.</p>
-    <button class="btn main" id="play" type="button">Играть ♞</button>
+    <p id="startBlurb">5 уровней по 5 заданий. Серия верных ходов умножает очки.</p>
+    <div class="mg-h">Тема</div><div class="chips" id="topicChips"></div>
+    <div class="mg-h">Сложность</div><div class="chips" id="diffChips"></div>
+    <button class="btn main huge" id="play" type="button">Играть ♞</button>
   </div>
 </div>
 
@@ -199,6 +217,7 @@ const fmtAns=v=>{
 const taskLabel=t=>t.q||t.t||'';
 
 function resolveGrade(raw){
+  if(raw==null||raw==='')return 6; // без параметра Number(null)=0 давал дошкольный банк
   const n=Number(raw);
   if(!Number.isFinite(n))return 6;
   if(n===0||n===12)return 0;
@@ -598,16 +617,35 @@ const BANKS={
 };
 
 const GRADE=readGrade();
-const LEVELS=BANKS[GRADE]||BANKS[6];
-const gradeLabel=GRADE===0?'дошкольников':(GRADE+' класса');
-const topics=LEVELS.map(L=>L.name.toLowerCase()).join(', ');
-
-const startBlurb=$('startBlurb');
-if(startBlurb)startBlurb.textContent='5 уровней для '+gradeLabel+': '+topics+'. Звёзды — за ответы с первой попытки.';
+let LEVELS=BANKS[GRADE]||BANKS[6];
+/*MG-BEGIN генератор примеров: MG.make(тема, уровень 0..2) -> {q, a, topic} */
+const MG=(function(){
+  const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)];
+  const LIM={add:[10,50,500],sub:[10,50,500],mulT:[5,10,12]};
+  const F={
+    add:l=>{const m=LIM.add[l],x=R(1,m),y=R(1,m);return{q:x+' + '+y,a:x+y}},
+    sub:l=>{const m=LIM.sub[l]*2,x=R(2,m),y=R(1,x-1);return{q:x+' − '+y,a:x-y}},
+    mul:l=>{const t=LIM.mulT[l],x=R(2,t),y=l==2?R(3,25):R(2,t);return{q:x+' · '+y,a:x*y}},
+    div:l=>{const t=LIM.mulT[l],y=R(2,t),a=l==2?R(3,25):R(2,t);return{q:(a*y)+' : '+y,a:a}}};
+  function make(topic,level){const t=topic=='mix'?pick(['add','sub','mul','div']):topic;const p=F[t](level|0);p.topic=t;return p}
+  function wrong(a){const set=new Set([a]),sp=Math.max(3,Math.round(a*.2));let g=0;while(set.size<4&&g++<300){let c=a+R(-sp,sp);if(Math.random()<.25)c=a+pick([10,-10,1,-1]);if(c>=0)set.add(c)}return[...set].slice(1)}
+  return{make,wrong};
+})();
+/*MG-END*/
+const HINT={add:'Сложи сначала десятки, потом единицы.',sub:'Проверь сложением: ответ + вычитаемое = уменьшаемое.',mul:'Вспомни таблицу или разбей: 7 · 14 = 7 · 10 + 7 · 4.',div:'Какое число умножить на делитель, чтобы получить делимое?'};
+const TOPICS=[['grade','По программе класса'],['add','Сложение'],['sub','Вычитание'],['mul','Умножение'],['div','Деление'],['mix','Смешанное']];
+const TNAME={add:'Сложение',sub:'Вычитание',mul:'Умножение',div:'Деление',mix:'Смешанное'};
+const DIFFS=['Лёгкий','Средний','Сложный'];
+let topic='grade',diff=1;try{const m=JSON.parse(localStorage.getItem('knight-menu')||'{}');if(TOPICS.some(t=>t[0]===m.topic))topic=m.topic;if(m.diff>=0&&m.diff<=2)diff=m.diff}catch(e){}
+function genLevels(){
+  if(topic==='grade'){const g=Math.max(0,Math.min(11,GRADE+diff-1));return BANKS[g]||BANKS[6]}
+  return ['Разминка','Разгон','Поле боя','Турнир','Финал'].map((n,i)=>{const lvl=Math.min(2,diff+(i>=3?1:0));
+    return{name:n,tag:'Уровень '+(i+1)+' · '+TNAME[topic].toLowerCase(),tasks:Array.from({length:5},()=>{const p=MG.make(topic,lvl);return{q:p.q,a:p.a,hint:HINT[p.topic],wrong:MG.wrong(p.a)}})}})}
+let streak=0,bestStreak=0;
 
 let lv=0,ti=0,pos=[2,2],gems=0,shownHint=false,trail=new Set(),busy=false,opts={};
 const fresh=i=>LEVELS[i].tasks.map(()=>({tries:0,first:null,hint:false}));
-const stats=LEVELS.map((_,i)=>fresh(i));
+let stats=LEVELS.map((_,i)=>fresh(i));
 
 const moves=([r,c])=>[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]].map(([a,b])=>[r+a,c+b]).filter(([x,y])=>x>=0&&y>=0&&x<N&&y<N);
 const key=p=>p[0]+','+p[1];
@@ -653,7 +691,7 @@ function drawCard(){const L=LEVELS[lv],t=L.tasks[ti],c=$('card');c.replaceChildr
   const h=el('div','hint',t.hint);h.id='hint';h.hidden=!shownHint;c.append(h);
   const row=el('div','row');const hb=el('button','btn','Подсказка');hb.type='button';hb.id='hb';hb.onclick=()=>{shownHint=true;stats[lv][ti].hint=true;$('hint').hidden=false;hb.disabled=true;report()};hb.disabled=shownHint;row.append(hb);c.append(row)}
 
-let ac=null,muted=false;function audio(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}}
+let ac=null,muted=true;try{muted=localStorage.getItem('mg-sound')!=='1'}catch(e){}function audio(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}}
 addEventListener('pointerdown',audio);addEventListener('keydown',audio);
 function tone(f,d,type='triangle',v=.13,delay=0){if(!ac||muted)return;v*=2.2;const t0=ac.currentTime+delay;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g).connect(ac.destination);o.start(t0);o.stop(t0+d)}
 const sOk=()=>{tone(523,.15);tone(659,.15,'triangle',.13,.08);tone(988,.3,'triangle',.12,.16)};
@@ -672,8 +710,8 @@ let loopOn=false;function loop(){loopOn=true;const d=DPR;fctx.clearRect(0,0,fx.w
 function confetti(){for(let i=0;i<6;i++)setTimeout(()=>burst(innerWidth*(.15+Math.random()*.7),innerHeight*(.2+Math.random()*.3),40),i*140)}
 
 const sky=$('sky'),sctx=sky.getContext('2d');let stars=[],skyOn=false;
-function sizeSky(){sky.width=innerWidth*SKY_DPR;sky.height=innerHeight*SKY_DPR;stars=Array.from({length:120},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.4+.3,p:Math.random()*6}))}
-function drawSky(t){if(document.hidden){skyOn=false;return}skyOn=true;const w=sky.width,h=sky.height;const g=sctx.createRadialGradient(w*.5,-h*.1,0,w*.5,h*.3,h*1.1);g.addColorStop(0,'#24407a');g.addColorStop(1,'#0b1426');sctx.fillStyle=g;sctx.fillRect(0,0,w,h);
+let skyGrad=null;function sizeSky(){sky.width=innerWidth*SKY_DPR;sky.height=innerHeight*SKY_DPR;skyGrad=sctx.createRadialGradient(sky.width*.5,-sky.height*.1,0,sky.width*.5,sky.height*.3,sky.height*1.1);skyGrad.addColorStop(0,'#24407a');skyGrad.addColorStop(1,'#0b1426');stars=Array.from({length:120},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.4+.3,p:Math.random()*6}))}
+function drawSky(t){if(document.hidden||paused){skyOn=false;return}skyOn=true;const w=sky.width,h=sky.height;sctx.fillStyle=skyGrad;sctx.fillRect(0,0,w,h);
   stars.forEach(s=>{sctx.globalAlpha=.35+.45*Math.sin(t/900+s.p);sctx.fillStyle='#dfe9ff';sctx.beginPath();sctx.arc(s.x*w,s.y*h,s.r*SKY_DPR,0,7);sctx.fill()});sctx.globalAlpha=1;
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(drawSky)}
 
@@ -689,9 +727,10 @@ function pick(k,s){if(busy)return;const t=LEVELS[lv].tasks[ti],st=stats[lv][ti];
     const m=$('msg');m.className='msg ok';m.textContent=st.tries===1?['Точно!','Отлично!','Супер ход!','В точку!'][Math.floor(Math.random()*4)]:'Есть! Получилось.';
     const r=s.getBoundingClientRect();const target=k.split(',').map(Number);const from=key(pos);opts={};
     [...$('board').children].forEach(x=>{if(x!==s){const c=x.querySelector('.coin');if(c&&!x.classList.contains('wrong'))c.style.opacity='.25'}});
-    jumpTo(target,()=>{trail.add(from);burst(r.left+r.width/2,r.top+r.height/2);gems++;$('gems').textContent=gems;const sc=$('score');sc.classList.remove('bump');void sc.offsetWidth;sc.classList.add('bump');drawBoard();setTimeout(()=>{busy=false;next()},380)});
+    if(st.tries===1){streak++;bestStreak=Math.max(bestStreak,streak)}const mult=Math.min(4,1+Math.floor(streak/3)),pts=(st.tries===1?2:1)*mult;showStreak(true);
+    jumpTo(target,()=>{trail.add(from);burst(r.left+r.width/2,r.top+r.height/2,streak>=5?70:34);floatText(r.left+r.width/2,r.top,'+'+pts+(mult>1?' ×'+mult:''));gems+=pts;$('gems').textContent=gems;const sc=$('score');sc.classList.remove('bump');void sc.offsetWidth;sc.classList.add('bump');drawBoard();setTimeout(()=>{busy=false;next()},380)});
     report()}
-  else{if(st.first===null)st.first=false;sBad();const m=$('msg');m.className='msg bad';m.textContent=fmtAns(opts[k])+' — не подходит. Попробуй ещё'+(shownHint?'.':' или возьми подсказку.');delete opts[k];drawBoard(k);
+  else{if(st.first===null)st.first=false;streak=0;showStreak(false);sBad();const m=$('msg');m.className='msg bad';m.textContent=fmtAns(opts[k])+' — не подходит. Попробуй ещё'+(shownHint?'.':' или возьми подсказку.');delete opts[k];drawBoard(k);
     if(st.tries>=2&&!shownHint){shownHint=true;st.hint=true;$('hint').hidden=false;$('hb').disabled=true}report()}}
 
 function next(){shownHint=false;ti++;if(ti>=LEVELS[lv].tasks.length){levelDone();return}placeOptions();drawCard();drawBoard()}
@@ -701,11 +740,11 @@ function levelDone(){const s=stats[lv],first=s.filter(x=>x.first).length,n=starC
   const ov=el('div','overlay');const m=el('div','modal');const last=lv===LEVELS.length-1;
   m.append(svgUse('knightIcon','hero'),el('h2',null,last?'Ты прошёл всё!':'Уровень пройден!'));
   const bs=el('div','bigstars');for(let i=0;i<3;i++)bs.append(svgUse('star',i<n?'on':'off'));m.append(bs);
-  m.append(el('p',null,'С первой попытки: '+first+' из '+s.length+'. Очков: '+gems+'.'+(last?' Все 5 уровней закрыты.':'')));
+  m.append(el('p',null,'С первой попытки: '+first+' из '+s.length+'. Очков: '+gems+'. Лучшая серия: '+bestStreak+'.'+(last?' Все 5 уровней закрыты.':'')));
   const row=el('div','row');row.style.justifyContent='center';
   if(!last){const b=el('button','btn main','Дальше: '+LEVELS[lv+1].name);b.type='button';b.onclick=()=>{ov.remove();go(lv+1)};row.append(b)}
-  else{const all=el('button','btn main','Играть сначала');all.type='button';all.onclick=()=>{ov.remove();LEVELS.forEach((_,i)=>stats[i]=fresh(i));gems=0;$('gems').textContent=0;trail=new Set();go(0,true)};row.append(all)}
-  const again=el('button','btn','Ещё раз этот уровень');again.type='button';again.onclick=()=>{ov.remove();go(lv,true)};row.append(again);m.append(row);ov.append(m);document.body.append(ov);(row.querySelector('.main')||again).focus()}
+  else{const all=el('button','btn main','Играть сначала');all.type='button';all.onclick=()=>{ov.remove();if(topic!=='grade')LEVELS=genLevels();LEVELS.forEach((_,i)=>stats[i]=fresh(i));gems=0;$('gems').textContent=0;trail=new Set();go(0,true)};row.append(all)}
+  const again=el('button','btn','Ещё раз этот уровень');again.type='button';again.onclick=()=>{ov.remove();if(topic!=='grade'){const L=genLevels();LEVELS[lv]=L[lv]}go(lv,true)};row.append(again);m.append(row);ov.append(m);document.body.append(ov);(row.querySelector('.main')||again).focus()}
 
 function go(n,reset){lv=n;ti=0;shownHint=false;if(reset)stats[lv]=fresh(lv);placeOptions();drawLevels();drawCard();drawBoard();report()}
 
@@ -723,12 +762,25 @@ function report(){const box=$('report');if(!box)return;box.replaceChildren();con
 addEventListener('resize',()=>{sizeFx();sizeSky()});sizeFx();sizeSky();requestAnimationFrame(drawSky);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!skyOn)requestAnimationFrame(drawSky)});
 placeOptions();drawLevels();drawCard();drawBoard();report();
-$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊';$('mute').setAttribute('aria-label',muted?'Включить звук':'Выключить звук');if(!muted)sOk()};
-$('play').onclick=()=>{audio();$('start').remove();sOk();const r=$('boardBox').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,50)};
-$('play').focus();
+function floatText(x,y,t){const f=el('div','float',t);f.style.left=(x-40)+'px';f.style.top=(y-10)+'px';document.body.append(f);setTimeout(()=>f.remove(),1000)}
+function showStreak(up){const e=$('streak');e.textContent='🔥 серия '+streak+(streak>=3?' · ×'+Math.min(4,1+Math.floor(streak/3)):'');e.classList.toggle('on',streak>0);if(up&&streak>1){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}}
+// пауза (P / Esc): останавливает анимации, меню
+let paused=false,pauseOv=null;const startOv=$('start');
+function setPause(p){if(p&&!pauseOv&&!startOv.isConnected&&!document.querySelector('.overlay')){paused=true;document.body.classList.add('paused');pauseOv=el('div','overlay');const m=el('div','modal');m.append(svgUse('knightIcon','hero'),el('h2',null,'Пауза'));const row=el('div','row');row.style.justifyContent='center';
+    const b1=el('button','btn main huge','Продолжить ▶');b1.type='button';b1.onclick=()=>setPause(false);const b2=el('button','btn','Меню');b2.type='button';b2.onclick=()=>{setPause(false);showMenu()};row.append(b1,b2);m.append(row);pauseOv.append(m);document.body.append(pauseOv);b1.focus()}
+  else if(!p&&pauseOv){pauseOv.remove();pauseOv=null;paused=false;document.body.classList.remove('paused');if(!skyOn)requestAnimationFrame(drawSky)}}
+$('pauseBtn').onclick=()=>setPause(!pauseOv);
+addEventListener('keydown',e=>{if(/^(p|P|з|З|Escape)$/.test(e.key)&&!startOv.isConnected){e.preventDefault();setPause(!pauseOv)}});
+function chips(box,items,getv,setv){box.replaceChildren();items.forEach(([v,t])=>{const b=el('button','chip',t);b.type='button';b.setAttribute('aria-pressed',String(getv()===v));b.onclick=()=>{setv(v);chips(box,items,getv,setv)};box.append(b)})}
+function showMenu(){document.querySelectorAll('.overlay').forEach(o=>o.remove());document.body.append(startOv);
+  chips($('topicChips'),TOPICS.map(([k,t])=>[k,k==='grade'?t+' ('+(GRADE===0?'дошк.':GRADE+' кл.')+')':t]),()=>topic,v=>topic=v);chips($('diffChips'),DIFFS.map((t,i)=>[i,t]),()=>diff,v=>diff=v);$('play').focus()}
+$('mute').textContent=muted?'🔇':'🔊';$('mute').setAttribute('aria-label',muted?'Включить звук':'Выключить звук');
+$('mute').onclick=()=>{muted=!muted;try{localStorage.setItem('mg-sound',muted?'0':'1')}catch(e){}$('mute').textContent=muted?'🔇':'🔊';$('mute').setAttribute('aria-label',muted?'Включить звук':'Выключить звук');if(!muted)sOk()};
+$('play').onclick=()=>{audio();try{localStorage.setItem('knight-menu',JSON.stringify({topic,diff}))}catch(e){}startOv.remove();
+  LEVELS=genLevels();stats=LEVELS.map((_,i)=>fresh(i));gems=0;$('gems').textContent=0;streak=0;bestStreak=0;showStreak(false);trail=new Set();go(0,true);sOk();const r=$('boardBox').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,50)};
+showMenu();
 })();
 </script>
-<script src="/games/rts-student-shell.js"></script>
-<script src="/games/rts-embed.js" data-game="knight-math"></script>
+<script>if(location.pathname.indexOf('/games/')===0)document.write('<script src="/games/rts-student-shell.js"><\/script><script src="/games/rts-embed.js" data-game="knight-math"><\/script>')</script>
 </body>
 </html>
