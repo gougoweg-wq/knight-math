@@ -19,7 +19,7 @@
       title: 'Ход конём', stamp: 'МАТ', menu: 'Меню', pause: 'Пауза', soundOn: 'Звук вкл', soundOff: 'Звук выкл',
       sheet: 'Бланк записи партии', topic: 'Тема', rank: 'Разряд', ranks: ['III', 'II', 'I'], rankLong: ['III разряд, лёгкий', 'II разряд, средний', 'I разряд, сложный'],
       tour: 'Тур', move: n => `Ход ${n}. Прыгай на клетку с ответом`, moves: 'Ходов', best: 'Лучший путь', err: 'Ошибок', pts: 'Очки', combo: 'Серия',
-      hint: 'Подсказка', apply: 'Заявка на турнир', play: 'Играть', piece: 'Фигура', lockedAt: n => `от ${n}`,
+      hint: 'Подсказка', hintCut: 'Половина неверных ответов убрана с доски.', apply: 'Заявка на турнир', play: 'Играть', piece: 'Фигура', lockedAt: n => `от ${n}`,
       record: (s, m) => `Звёзд в этой теме: ${s} из ${m}`, gradeTopic: g => g === 0 ? 'По программе (дошк.)' : `По программе ${g} класса`,
       mate: 'Мат!', mateIn: (m, p) => `Мат за ${m} ${plural(m, 'ход', 'хода', 'ходов')}. Лучший путь: ${p}.`, mistakes: n => `Ошибок: ${n}.`,
       ptsLine: (p, t) => `Очки за тур: ${p}. Всего: ${t}.`, next: 'Следующий тур', again: 'Переиграть', newT: 'Новый турнир',
@@ -34,7 +34,7 @@
       title: 'Knight Moves', stamp: 'MATE', menu: 'Menu', pause: 'Pause', soundOn: 'Sound on', soundOff: 'Sound off',
       sheet: 'Game score sheet', topic: 'Topic', rank: 'Level', ranks: ['Easy', 'Medium', 'Hard'], rankLong: ['Easy', 'Medium', 'Hard'],
       tour: 'Round', move: n => `Move ${n}. Jump to the right answer`, moves: 'Moves', best: 'Best path', err: 'Mistakes', pts: 'Points', combo: 'Streak',
-      hint: 'Hint', apply: 'Tournament entry', play: 'Play', piece: 'Piece', lockedAt: n => `at ${n}`,
+      hint: 'Hint', hintCut: 'Half of the wrong answers are gone from the board.', apply: 'Tournament entry', play: 'Play', piece: 'Piece', lockedAt: n => `at ${n}`,
       record: (s, m) => `Stars in this topic: ${s} of ${m}`, gradeTopic: g => g === 0 ? 'School plan (pre-K)' : `School plan, grade ${g}`,
       mate: 'Checkmate!', mateIn: (m, p) => `Mate in ${m} moves. Best path: ${p}.`, mistakes: n => `Mistakes: ${n}.`,
       ptsLine: (p, t) => `Round points: ${p}. Total: ${t}.`, next: 'Next round', again: 'Replay', newT: 'New tournament',
@@ -93,7 +93,7 @@
       if (LANG === 'ru' && BANKS[g]) {
         if (!bankQueue.length) bankQueue = shuffle(BANKS[g][tour % BANKS[g].length].tasks.slice());
         const t = bankQueue.pop(), q = t.q || t.t;
-        return { kind: t.t || /[а-яё?a-z]/i.test(q) ? 'text' : 'expr', q, a: t.a, wrong: bankChoices(t), hint: t.hint, explain: `${q.replace(/[.?]\s*$/, '')}${t.q && !/\?/.test(t.q) ? ' = ' + fmt(t.a) : ': ' + fmt(t.a)}. ${t.hint}` };
+        return { bank: true, kind: t.t || /[а-яё?a-z]/i.test(q) ? 'text' : 'expr', q, a: t.a, wrong: bankChoices(t), hint: t.hint, explain: `${q.replace(/[.?]\s*$/, '')}${t.q && !/\?/.test(t.q) ? ' = ' + fmt(t.a) : ': ' + fmt(t.a)}. ${t.hint}` };
       }
       const [tp, lv] = pick(EN_GRADE[g]); return MATH.make(tp, lv, LANG);
     }
@@ -145,9 +145,14 @@
     const wrongs = shuffle((prob.wrong || []).slice());
     tokens = {}; tokens[A] = { v: prob.a, ok: true };
     if (B != null) tokens[B] = { v: prob.a, ok: true };
-    const free = others.filter(s => s !== B);
+    // другие клетки, ведущие к королю, получают неверные фишки первыми: «ближе к королю» не подсказывает ответ
+    const free = others.filter(s => s !== B).sort((x, y) => (dist[x] === d - 1 ? 0 : 1) - (dist[y] === d - 1 ? 0 : 1));
     const nWrong = Math.min(wrongs.length, free.length, B != null ? 4 : 5);
-    for (let i = 0; i < nWrong; i++) tokens[free[i]] = { v: wrongs[i], ok: false };
+    // когда верный ответ лежит на двух клетках, неверные тоже идут парами: повтор не выдаёт ответ
+    const vals = [];
+    if (B != null) { for (let k = 0; k < 2 && vals.length + 2 <= Math.min(free.length, 4) && k < wrongs.length; k++) vals.push(wrongs[k], wrongs[k]); for (let k = 2; vals.length < Math.min(free.length, 4) && k < wrongs.length; k++) vals.push(wrongs[k]); }
+    else for (let i = 0; i < nWrong; i++) vals.push(wrongs[i]);
+    shuffle(vals).forEach((v, i) => { tokens[free[i]] = { v, ok: false }; });
   }
 
   /* ---------- отрисовка доски (DOM поверх холста) ---------- */
@@ -216,7 +221,14 @@
       <div class="sh-foot"><button class="pbtn" id="btnHint" type="button">${TXT.hint}</button><span class="lbl" style="text-transform:none;letter-spacing:0;font-weight:500;max-width:62%">${TXT.starsWhy}</span></div>
       <details class="rts-teacher-only" id="teacher"><summary>${LANG === 'ru' ? 'Для учителя' : 'For the teacher'}</summary><div id="report"></div></details>`;
     bindTours();
-    $('btnHint').onclick = () => { hintUsed = true; showNote(prob.hint, false); $('btnHint').disabled = true; };
+    $('btnHint').onclick = () => {
+      hintUsed = true; $('btnHint').disabled = true;
+      if (!prob.bank) { showNote(prob.hint, false); return; }
+      // подсказки банка содержат сам ответ, поэтому вместо текста убираем половину неверных фишек
+      const wrongVals = [...new Set(Object.values(tokens).filter(t => !t.ok).map(t => String(t.v)))];
+      shuffle(wrongVals).slice(0, Math.ceil(wrongVals.length / 2)).forEach(v => { for (const k in tokens) if (!tokens[k].ok && String(tokens[k].v) === v) delete tokens[k]; });
+      drawTokens(false); showNote(TXT.hintCut, false);
+    };
     moveLog.forEach(li => $('moves').append(li));
     updateTask(); updateFields(false); report();
   }
